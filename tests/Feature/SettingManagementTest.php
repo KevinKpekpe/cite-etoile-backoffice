@@ -47,7 +47,7 @@ it('allows authorized administrators to update all setting groups and audits eac
     $this->actingAs($this->admin)->put(route('settings.update'), settingsPayload())->assertRedirect()->assertSessionHasNoErrors();
 
     $this->assertDatabaseHas('settings', ['setting_group' => 'finance', 'setting_key' => 'currency', 'value' => 'CDF']);
-    expect(Setting::query()->where('updated_by', $this->admin->id)->count())->toBe(21);
+    expect(Setting::query()->where('updated_by', $this->admin->id)->count())->toBe(20);
     $this->assertDatabaseHas('audit_logs', ['action' => 'setting.updated', 'user_id' => $this->admin->id]);
 });
 

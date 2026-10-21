@@ -25,8 +25,7 @@
                 </select>
             </form>
             <div class="auth-brand">
-                <span class="brand-icon">CE</span>
-                <span class="brand-name">Cité Étoile <small>{{ __("Backoffice") }}</small></span>
+                <x-application-logo :width="240" :height="80" />
             </div>
 
             <h1 class="auth-title">{{ __($title ?? 'Connexion') }}</h1>

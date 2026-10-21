@@ -13,6 +13,23 @@
             </div>
         </header>
 
+        @if(auth()->user()->hasRole('super_admin'))
+            <section class="form-section mb-4">
+                <div class="form-section__header"><div><h2>{{ __('branding.title') }}</h2><p>{{ __('branding.description') }}</p></div></div>
+                <div class="form-section__body">
+                    <x-application-logo :width="240" :height="80" />
+                    <form method="POST" action="{{ route('settings.logo.update') }}" enctype="multipart/form-data" class="mt-3">
+                        @csrf
+                        <label for="application-logo" class="form-label">{{ __('branding.file') }}</label>
+                        <input id="application-logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp" required class="form-control @error('logo') is-invalid @enderror" aria-describedby="logo-help">
+                        <p id="logo-help" class="small text-body-secondary mt-2">{{ __('branding.help') }}</p>
+                        @error('logo')<p class="invalid-feedback d-block">{{ $message }}</p>@enderror
+                        <button class="btn btn-primary mt-2" type="submit">{{ __('branding.save') }}</button>
+                    </form>
+                </div>
+            </section>
+        @endif
+
         <form method="POST" action="{{ route('settings.update') }}" class="form-page__content">
             @csrf
             @method('PUT')
@@ -28,7 +45,7 @@
                 </div>
                 <div class="form-section__body">
                     <div class="form-grid">
-                        @foreach(['company.name' => __('Nom de l\'entreprise'), 'project.name' => __('Nom du projet'), 'company.logo' => __('URL du logo'), 'company.phone' => __('Téléphone'), 'company.email' => __('E-mail'), 'company.address' => __('Adresse')] as $key => $label)
+                        @foreach(['company.name' => __('Nom de l\'entreprise'), 'project.name' => __('Nom du projet'), 'company.phone' => __('Téléphone'), 'company.email' => __('E-mail'), 'company.address' => __('Adresse')] as $key => $label)
                             @php([$group, $field] = explode('.', $key, 2))
                             <label class="form-field">
                                 <span class="form-field__label">{{ $label }}</span>

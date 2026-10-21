@@ -42,11 +42,7 @@
     <aside class="app-sidebar" id="app-sidebar" aria-label="{{ __('ui.main_navigation') }}">
         <div class="app-sidebar__brand">
             <a href="{{ $homeRoute }}" class="app-brand" aria-label="{{ __('ui.brand_home') }}">
-                <span class="app-brand__mark" aria-hidden="true">CÉ</span>
-                <span class="min-w-0">
-                    <strong class="app-brand__name">Cité Étoile</strong>
-                    <span class="app-brand__caption">du Monde</span>
-                </span>
+                <x-application-logo />
             </a>
             <button class="app-icon-button app-sidebar-close-button" type="button" data-sidebar-close aria-label="{{ __('ui.close_menu') }}">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>

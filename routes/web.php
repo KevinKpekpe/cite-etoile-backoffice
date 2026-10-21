@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AncillaryFeeController;
 use App\Http\Controllers\AncillaryFeeTypeController;
+use App\Http\Controllers\ApplicationLogoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
@@ -42,6 +43,8 @@ use App\Http\Controllers\SubscriptionStatusController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VerifyReceiptController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/branding/logo', [ApplicationLogoController::class, 'show'])->name('branding.logo');
 
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
@@ -145,6 +148,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/reports/export/{report}', [ReportController::class, 'export'])->middleware('can:reports.view')->name('reports.export');
         Route::get('/reports/customers/{customer}/statement', CustomerStatementController::class)->middleware('can:reports.view')->name('reports.customers.statement');
         Route::get('/audit-logs', AuditLogController::class)->middleware('can:audit_logs.view')->name('audit-logs.index');
+        Route::post('/settings/logo', [ApplicationLogoController::class, 'update'])->name('settings.logo.update');
         Route::get('/settings', [SettingController::class, 'index'])->middleware('can:settings.manage')->name('settings.index');
         Route::put('/settings', [SettingController::class, 'update'])->middleware('can:settings.manage')->name('settings.update');
 
