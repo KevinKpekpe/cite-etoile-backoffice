@@ -156,8 +156,8 @@
                     @csrf
                     <label class="visually-hidden" for="app-language">{{ __('ui.language') }}</label>
                     <select id="app-language" class="form-select form-select-sm" name="locale" data-auto-submit>
-                        <option value="fr" @selected(app()->getLocale() === 'fr')>Français</option>
-                        <option value="en" @selected(app()->getLocale() === 'en')>English</option>
+                        <option value="fr" @selected(app()->getLocale() === 'fr')>🇫🇷</option>
+                        <option value="en" @selected(app()->getLocale() === 'en')>🇺🇸</option>
                     </select>
                 </form>
 
