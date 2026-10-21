@@ -1,61 +1,75 @@
 <x-layouts.app :title="__('notifications.title')">
-    <div class="flex flex-col gap-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
+    @php
+        $unreadCount = auth()->user()->unreadNotifications()->count();
+        $statusFilter = $filters['status'] ?? 'all';
+    @endphp
+    <div class="resource-page">
+        <header class="resource-heading">
             <div>
-                <h1 class="text-3xl font-bold">{{ __('notifications.title') }}</h1>
-                <p class="text-slate-600">{{ __('notifications.subtitle') }}</p>
+                <p class="app-kicker">{{ __('notifications.title') }}</p>
+                <h1 class="resource-heading__title">{{ __('notifications.title') }}</h1>
+                <p class="resource-heading__description">{{ __('notifications.subtitle') }}</p>
             </div>
-            @if(auth()->user()->unreadNotifications()->exists())
-                <form method="POST" action="{{ route('notifications.read-all') }}">
+            @if($unreadCount > 0)
+                <form method="POST" action="{{ route('notifications.read-all') }}" class="resource-heading__actions">
                     @csrf
                     @method('PATCH')
-                    <button class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold">{{ __('notifications.mark_all_read') }}</button>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2-all" aria-hidden="true"></i>{{ __('notifications.mark_all_read') }}</button>
                 </form>
             @endif
+        </header>
+
+        <div class="resource-filters d-block">
+            <nav class="d-flex flex-wrap gap-2" aria-label="{{ __('notifications.title') }}">
+                <a href="{{ route('notifications.index') }}" class="chart-tab {{ $statusFilter === 'all' ? 'active' : '' }}" @if($statusFilter === 'all') aria-current="page" @endif>{{ __('notifications.all') }}</a>
+                <a href="{{ route('notifications.index', ['status' => 'unread']) }}" class="chart-tab {{ $statusFilter === 'unread' ? 'active' : '' }}" @if($statusFilter === 'unread') aria-current="page" @endif>{{ __('notifications.unread') }} <span class="filter-count">{{ $unreadCount }}</span></a>
+            </nav>
         </div>
 
-        <div class="flex gap-2">
-            <a href="{{ route('notifications.index') }}" @class(['rounded-full px-4 py-2 text-sm font-semibold', 'bg-slate-950 text-white' => ($filters['status'] ?? 'all') === 'all', 'bg-white text-slate-700' => ($filters['status'] ?? 'all') !== 'all'])>{{ __('notifications.all') }}</a>
-            <a href="{{ route('notifications.index', ['status' => 'unread']) }}" @class(['rounded-full px-4 py-2 text-sm font-semibold', 'bg-slate-950 text-white' => ($filters['status'] ?? '') === 'unread', 'bg-white text-slate-700' => ($filters['status'] ?? '') !== 'unread'])>{{ __('notifications.unread') }} ({{ auth()->user()->unreadNotifications()->count() }})</a>
-        </div>
-
-        <div class="flex flex-col gap-3">
+        <section class="resource-table" aria-labelledby="notification-list-title">
+            <div class="resource-table__header">
+                <h2 id="notification-list-title">{{ __('notifications.title') }}</h2>
+                <span class="status-badge status-badge--neutral">{{ trans_choice('notifications.unread_count', $unreadCount, ['count' => $unreadCount]) }}</span>
+            </div>
             @forelse($notifications as $notification)
                 @php
                     $notificationTitle = isset($notification->data['title_key']) ? __($notification->data['title_key']) : ($notification->data['title'] ?? __('notifications.singular'));
                     $notificationMessage = isset($notification->data['message_key']) ? __($notification->data['message_key'], $notification->data['message_parameters'] ?? []) : ($notification->data['message'] ?? '');
+                    $isOverdue = ($notification->data['type'] ?? '') === 'overdue';
                 @endphp
-                <article @class(['rounded-xl border bg-white p-5 shadow-sm', 'border-amber-400' => $notification->unread(), 'border-slate-200' => $notification->read()])>
-                    <div class="flex flex-wrap items-start justify-between gap-4">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <h2 class="font-bold">{{ $notificationTitle }}</h2>
-                                @if($notification->unread())
-                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ __('notifications.new') }}</span>
-                                @endif
-                            </div>
-                            <p class="mt-1 text-sm text-slate-600">{{ $notificationMessage }}</p>
-                            <p class="mt-2 text-xs text-slate-400">{{ $notification->created_at->diffForHumans() }}</p>
+                <article class="d-flex align-items-start gap-3 p-3 p-md-4 border-bottom">
+                    <span class="status-badge {{ $isOverdue ? 'status-badge--danger' : 'status-badge--pending' }} p-2 flex-shrink-0" aria-hidden="true"><i class="bi {{ $isOverdue ? 'bi-exclamation-triangle' : 'bi-bell' }} fs-5"></i></span>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <h3 class="h6 mb-0 fw-semibold">{{ $notificationTitle }}</h3>
+                            @if($notification->unread())<span class="status-badge status-badge--active">{{ __('notifications.new') }}</span>@endif
                         </div>
-                        <div class="flex items-center gap-3">
+                        <p class="resource-heading__description mb-2">{{ $notificationMessage }}</p>
+                        <time class="resource-data-table__secondary small" datetime="{{ $notification->created_at->toIso8601String() }}" title="{{ $notification->created_at->format('d/m/Y H:i') }}">{{ $notification->created_at->diffForHumans() }}</time>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
                             @if(isset($notification->data['action_url']))
-                                <a href="{{ $notification->data['action_url'] }}" class="text-sm font-semibold text-amber-700">{{ __('notifications.view_record') }}</a>
+                                <a href="{{ $notification->data['action_url'] }}" class="btn btn-sm btn-outline"><i class="bi bi-arrow-up-right" aria-hidden="true"></i>{{ __('notifications.view_record') }}</a>
                             @endif
                             @if($notification->unread())
                                 <form method="POST" action="{{ route('notifications.read', $notification) }}">
                                     @csrf
                                     @method('PATCH')
-                                    <button class="text-sm text-slate-600 underline">{{ __('notifications.mark_read') }}</button>
+                                    <button class="btn btn-sm btn-outline" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>{{ __('notifications.mark_read') }}</button>
                                 </form>
                             @endif
                         </div>
                     </div>
                 </article>
             @empty
-                <x-ui.empty-state :title="__('notifications.empty_title')" :message="__('notifications.empty_message')" />
+                <div class="resource-empty">
+                    <i class="bi bi-bell-slash fs-3" aria-hidden="true"></i>
+                    <strong>{{ __('notifications.empty_title') }}</strong>
+                    <span>{{ __('notifications.empty_message') }}</span>
+                </div>
             @endforelse
-        </div>
-
-        {{ $notifications->links() }}
+        </section>
+        @if($notifications->hasPages())
+            <div class="resource-pagination">{{ $notifications->links() }}</div>
+        @endif
     </div>
 </x-layouts.app>
