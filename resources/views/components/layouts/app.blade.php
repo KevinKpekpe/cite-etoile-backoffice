@@ -4,6 +4,7 @@
     $overdueNavCount = (!$isPortalClient && $user?->can('subscriptions.view'))
         ? \App\Models\Installment::query()->where('status', 'overdue')->distinct('subscription_id')->count('subscription_id')
         : 0;
+    $unreadNotificationCount = $user?->unreadNotifications()->count() ?? 0;
     $homeRoute = $isPortalClient ? route('portal.dashboard') : route('dashboard');
     $userName = trim(($user?->first_name ?? '').' '.($user?->last_name ?? '')) ?: ($user?->email ?? __('ui.account_user'));
     $userInitials = mb_strtoupper(mb_substr($user?->first_name ?? '', 0, 1).mb_substr($user?->last_name ?? '', 0, 1));
@@ -55,6 +56,11 @@
         <nav class="app-sidebar__nav">
             <p class="app-nav-label">{{ __('ui.navigation') }}</p>
 
+
+            <a href="{{ route('notifications.index') }}" class="app-nav-link {{ request()->routeIs('notifications.*') ? 'is-active' : '' }}" data-notifications-link>
+                <span class="app-nav-link__marker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-notification-icon><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span>{{ __('notifications.title') }}</span>
+                @if($unreadNotificationCount > 0)<span class="app-nav-badge">{{ $unreadNotificationCount }}</span>@endif
+            </a>
             @if($isPortalClient)
                 <a href="{{ route('portal.dashboard') }}" class="app-nav-link {{ request()->routeIs('portal.dashboard') ? 'is-active' : '' }}"><i class="bi bi-grid app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.overview') }}</span></a>
                 <a href="{{ route('portal.subscriptions.index') }}" class="app-nav-link {{ request()->routeIs('portal.subscriptions.*') ? 'is-active' : '' }}"><i class="bi bi-file-earmark-text app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.my_subscriptions') }}</span></a>
@@ -154,6 +160,11 @@
                         <option value="en" @selected(app()->getLocale() === 'en')>English</option>
                     </select>
                 </form>
+
+                <a href="{{ route('notifications.index') }}" class="app-icon-button" style="position: relative; flex-shrink: 0;" title="{{ __('notifications.title') }}" aria-label="{{ __('notifications.title') }}" data-notifications-link>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-notification-icon><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    @if($unreadNotificationCount > 0)<span class="badge rounded-pill text-bg-danger" style="position: absolute; top: -5px; right: -5px; font-size: 10px;">{{ $unreadNotificationCount }}</span>@endif
+                </a>
                 <button class="app-theme-toggle" type="button" data-theme-toggle aria-label="{{ __('ui.enable_dark_mode') }}" title="{{ __('ui.change_theme') }}">
                     <i class="bi bi-moon-stars" aria-hidden="true"></i><span class="visually-hidden" data-theme-label>{{ __('ui.dark_mode') }}</span>
                 </button>

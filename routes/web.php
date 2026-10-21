@@ -19,6 +19,7 @@ use App\Http\Controllers\InstallmentController;
 use App\Http\Controllers\InstallmentScheduleController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NeighborhoodController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentPlanController;
 use App\Http\Controllers\PaymentReversalController;
@@ -64,6 +65,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/password/change', [ForcePasswordChangeController::class, 'store'])->name('password.change.store');
 
     Route::middleware(['2fa', 'force_password_change'])->group(function (): void {
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
         Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
         Route::get('/account/two-factor', [TwoFactorAuthenticationController::class, 'setup'])->name('two-factor.setup');
         Route::post('/account/two-factor', [TwoFactorAuthenticationController::class, 'enable'])->middleware('throttle:6,1')->name('two-factor.enable');
