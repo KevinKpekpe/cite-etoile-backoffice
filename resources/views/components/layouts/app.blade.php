@@ -155,7 +155,7 @@
                 <form method="POST" action="{{ route('locale.update') }}" aria-label="{{ __('ui.language') }}">
                     @csrf
                     <label class="visually-hidden" for="app-language">{{ __('ui.language') }}</label>
-                    <select id="app-language" class="form-select form-select-sm" name="locale" data-auto-submit>
+                    <select id="app-language" class="form-select form-select-sm" style="appearance: none; background-image: none; width: 36px; height: 36px; padding: 0; text-align: center; cursor: pointer;" name="locale" data-auto-submit>
                         <option value="fr" @selected(app()->getLocale() === 'fr')>🇫🇷</option>
                         <option value="en" @selected(app()->getLocale() === 'en')>🇺🇸</option>
                     </select>
