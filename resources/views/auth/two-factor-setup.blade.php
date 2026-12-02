@@ -15,14 +15,18 @@
     @else
         <p class="auth-form-copy">{{ __('auth.two_factor_setup_description') }}</p>
 
-        {{-- QR Code --}}
+        {{-- QR Code generated locally on the server --}}
         <div class="auth-qr-wrapper">
-            <div id="auth-qr-code"></div>
+            <img
+                src="{{ $qrCode }}"
+                alt="{{ __('auth.scan_qr_code') }}"
+                width="200"
+                height="200"
+                class="auth-qr-image"
+            >
         </div>
 
-        <p class="auth-form-copy auth-form-copy--small">
-            {{ __('auth.or_enter_key_manually') }}
-        </p>
+        <p class="auth-form-copy auth-form-copy--small">{{ __('auth.or_enter_key_manually') }}</p>
         <code class="auth-secret">{{ $secret }}</code>
 
         <form method="POST" action="{{ route('two-factor.enable') }}" class="auth-form">
@@ -32,15 +36,3 @@
         </form>
     @endif
 </x-layouts.guest>
-
-@unless(auth()->user()->hasTwoFactorAuthenticationEnabled() || session('recovery_codes'))
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" integrity="sha256-k0BNsOJSfEQSdBn3wFtMQ1bA6LL2x5lUV5Ae0FgZWkk=" crossorigin="anonymous"></script>
-<script>
-    QRCode.toCanvas(
-        document.getElementById('auth-qr-code'),
-        @json($otpauthUri),
-        { width: 200, margin: 2, color: { dark: '#000', light: '#fff' } },
-        function (err) { if (err) console.error(err); }
-    );
-</script>
-@endunless

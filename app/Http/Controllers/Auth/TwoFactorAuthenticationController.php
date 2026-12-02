@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TwoFactorChallengeRequest;
 use App\Models\User;
 use App\Security\Totp;
+use chillerlan\QRCode\QRCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -22,7 +23,7 @@ class TwoFactorAuthenticationController extends Controller
         $request->session()->put('auth.two_factor_setup_secret', $secret);
         $otpauthUri = $totp->otpauthUri($secret, $request->user()->email, config('app.name'));
 
-        return view('auth.two-factor-setup', ['secret' => $secret, 'otpauthUri' => $otpauthUri]);
+        return view('auth.two-factor-setup', ['secret' => $secret, 'qrCode' => (new QRCode)->render($otpauthUri)]);
     }
 
     public function enable(TwoFactorChallengeRequest $request, Totp $totp): RedirectResponse
