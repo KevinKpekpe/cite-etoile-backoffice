@@ -46,24 +46,28 @@ it('sends upcoming reminders to the customer assigned agent and financial superv
     $customer = notificationUser('customer');
     $agent = notificationUser('commercial');
     $financeManager = notificationUser('finance_manager');
+    $admin = notificationUser('admin');
+    $superAdmin = notificationUser('super_admin');
     $unrelatedCommercial = notificationUser('commercial');
-    $installment = notificationInstallment($customer, $agent, now()->addDays(7));
+    $installment = notificationInstallment($customer, $agent, now()->addDays(3));
 
     $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
 
     expect($customer->notifications()->count())->toBe(1)
         ->and($agent->notifications()->count())->toBe(1)
         ->and($financeManager->notifications()->count())->toBe(1)
+        ->and($admin->notifications()->count())->toBe(1)
+        ->and($superAdmin->notifications()->count())->toBe(1)
         ->and($unrelatedCommercial->notifications()->count())->toBe(0)
         ->and($customer->notifications()->firstOrFail()->data['installment_id'])->toBe($installment->id)
         ->and($customer->notifications()->firstOrFail()->data['type'])->toBe('upcoming');
 });
 
-it('sends overdue reminders three times per week and never duplicates the same day', function () {
+it('sends overdue reminders every two days starting the day after the deadline without duplicates', function () {
     $customer = notificationUser('customer');
     $installment = notificationInstallment($customer, null, Carbon::parse('2026-10-01'));
 
-    foreach (['2026-10-12 08:00:00', '2026-10-14 08:00:00', '2026-10-16 08:00:00'] as $date) {
+    foreach (['2026-10-02 08:00:00', '2026-10-04 08:00:00', '2026-10-06 08:00:00'] as $date) {
         $this->travelTo(Carbon::parse($date, 'Africa/Kinshasa'));
         $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
         $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
@@ -74,10 +78,10 @@ it('sends overdue reminders three times per week and never duplicates the same d
         ->and($customer->notifications()->get()->pluck('data')->pluck('installment_id')->unique()->all())->toBe([$installment->id]);
 });
 
-it('does not send overdue reminders outside monday wednesday and friday', function () {
+it('does not send overdue reminders on intervening days', function () {
     $this->travelTo(Carbon::parse('2026-10-13 08:00:00', 'Africa/Kinshasa'));
     $customer = notificationUser('customer');
-    notificationInstallment($customer, null, now()->subDays(5));
+    notificationInstallment($customer, null, now()->subDays(2));
 
     $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
 
@@ -87,7 +91,7 @@ it('does not send overdue reminders outside monday wednesday and friday', functi
 it('excludes fully paid installments from reminders', function () {
     $this->travelTo(Carbon::parse('2026-10-12 08:00:00', 'Africa/Kinshasa'));
     $customer = notificationUser('customer');
-    notificationInstallment($customer, null, now()->addDay(), ['amount_paid' => '300.00', 'status' => 'paid']);
+    notificationInstallment($customer, null, now()->addDays(3), ['amount_paid' => '300.00', 'status' => 'paid']);
 
     $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
 
@@ -151,4 +155,45 @@ it('allows reading owned notifications and protects notifications belonging to a
 
     $this->actingAs($owner)->patch(route('notifications.read', $notification))->assertRedirect();
     expect($notification->fresh()->read_at)->not->toBeNull();
+});
+
+it('respects customer reminder preferences without suppressing staff reminders', function () {
+    $this->travelTo(Carbon::parse('2026-10-12 08:00:00', 'Africa/Kinshasa'));
+    $customer = notificationUser('customer', ['portal_notifications' => ['payment_reminders' => false]]);
+    $agent = notificationUser('commercial');
+    notificationInstallment($customer, $agent, now()->addDays(3));
+
+    $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
+
+    expect($customer->notifications()->count())->toBe(0);
+    expect($agent->notifications()->count())->toBe(1);
+
+    $customer->update(['portal_notifications' => ['payment_reminders' => true]]);
+    $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
+    expect($customer->notifications()->count())->toBe(1);
+    expect($agent->notifications()->count())->toBe(1);
+});
+
+it('does not send advance reminders outside three days before the deadline', function (int $daysUntilDue) {
+    $this->travelTo(Carbon::parse('2026-10-12 08:00:00', 'Africa/Kinshasa'));
+    $customer = notificationUser('customer');
+    notificationInstallment($customer, null, now()->addDays($daysUntilDue));
+
+    $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
+
+    expect($customer->notifications()->count())->toBe(0);
+})->with([0, 1, 2, 4, 7]);
+
+it('stops overdue reminders once the remaining balance is paid', function () {
+    $this->travelTo(Carbon::parse('2026-10-02 08:00:00', 'Africa/Kinshasa'));
+    $customer = notificationUser('customer');
+    $installment = notificationInstallment($customer, null, now()->subDay(), ['amount_paid' => '100.00']);
+    $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
+    expect($customer->notifications()->count())->toBe(1);
+
+    $installment->update(['amount_paid' => '300.00', 'status' => 'paid']);
+    $this->travelTo(Carbon::parse('2026-10-04 08:00:00', 'Africa/Kinshasa'));
+    $this->artisan('notifications:send-installment-reminders')->assertSuccessful();
+
+    expect($customer->notifications()->count())->toBe(1);
 });

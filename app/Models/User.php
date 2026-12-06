@@ -12,18 +12,20 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
 /**
+ * @property array{payment_reminders?: bool}|null $portal_notifications
  * @property string|null $locale
  * @property string|null $two_factor_secret
  * @property array<int, string>|null $two_factor_recovery_codes
  */
-#[Fillable(['first_name', 'last_name', 'email', 'locale', 'phone', 'password', 'status', 'must_change_password', 'avatar_path'])]
+#[Fillable(['first_name', 'last_name', 'email', 'locale', 'portal_notifications', 'phone', 'password', 'status', 'must_change_password', 'avatar_path'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes;
+    use HasFactory, HasPushSubscriptions, Notifiable, SoftDeletes;
 
     /** @return HasOne<Customer, $this> */
     public function customer(): HasOne
@@ -60,6 +62,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'portal_notifications' => 'array',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'must_change_password' => 'boolean',

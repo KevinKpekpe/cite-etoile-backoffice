@@ -19,6 +19,8 @@
             @endif
         </header>
 
+        <x-push-controls />
+
         <div class="resource-filters d-block">
             <nav class="d-flex flex-wrap gap-2" aria-label="{{ __('notifications.title') }}">
                 <a href="{{ route('notifications.index') }}" class="chart-tab {{ $statusFilter === 'all' ? 'active' : '' }}" @if($statusFilter === 'all') aria-current="page" @endif>{{ __('notifications.all') }}</a>

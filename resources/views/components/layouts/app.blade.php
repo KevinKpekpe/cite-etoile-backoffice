@@ -16,6 +16,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
+    <link rel="manifest" href="/manifest.webmanifest">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>{{ __($title ?? 'Back-office') }} · Cité Étoile du Monde</title>
@@ -60,7 +61,9 @@
             @if($isPortalClient)
                 <a href="{{ route('portal.dashboard') }}" class="app-nav-link {{ request()->routeIs('portal.dashboard') ? 'is-active' : '' }}"><i class="bi bi-grid app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.overview') }}</span></a>
                 <a href="{{ route('portal.subscriptions.index') }}" class="app-nav-link {{ request()->routeIs('portal.subscriptions.*') ? 'is-active' : '' }}"><i class="bi bi-file-earmark-text app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.my_subscriptions') }}</span></a>
+                @can('portal.payments.view')
                 <a href="{{ route('portal.payments.index') }}" class="app-nav-link {{ request()->routeIs('portal.payments.*') ? 'is-active' : '' }}"><i class="bi bi-credit-card app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.my_payments') }}</span></a>
+                @endcan
                 <a href="{{ route('portal.installments.index') }}" class="app-nav-link {{ request()->routeIs('portal.installments.*') ? 'is-active' : '' }}"><i class="bi bi-calendar3 app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.my_installments') }}</span></a>
                 <a href="{{ route('portal.ancillary-fees.index') }}" class="app-nav-link {{ request()->routeIs('portal.ancillary-fees.*') ? 'is-active' : '' }}"><i class="bi bi-receipt-cutoff app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.my_ancillary_fees') }}</span></a>
                 <a href="{{ route('portal.receipts.index') }}" class="app-nav-link {{ request()->routeIs('portal.receipts.*') ? 'is-active' : '' }}"><i class="bi bi-receipt app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.my_receipts') }}</span></a>

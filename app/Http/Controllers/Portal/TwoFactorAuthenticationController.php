@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\TwoFactorChallengeRequest;
 use App\Security\Totp;
+use chillerlan\QRCode\QRCode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class TwoFactorAuthenticationController extends Controller
 
         return view('portal.settings.two-factor-setup', [
             'secret' => $secret,
-            'otpauthUri' => $otpauthUri,
+            'qrCode' => (new QRCode)->render($otpauthUri),
         ]);
     }
 

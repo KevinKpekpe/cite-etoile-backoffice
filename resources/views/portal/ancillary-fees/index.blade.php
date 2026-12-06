@@ -1,7 +1,7 @@
 <x-layouts.app title="{{ __('portal.my_ancillary_fees') }}">
     <div class="resource-page portal-page">
         <header class="resource-heading">
-            <div><p class="app-kicker">{{ __('portal.due_dates') }} annexes</p><h1 class="resource-heading__title">{{ __('portal.my_ancillary_fees') }}</h1><p class="resource-heading__description">{{ __('portal.ancillary_fees_description') }}</p></div>
+            <div><p class="app-kicker">{{ __('portal.ancillary_due_dates') }}</p><h1 class="resource-heading__title">{{ __('portal.my_ancillary_fees') }}</h1><p class="resource-heading__description">{{ __('portal.ancillary_fees_description') }}</p></div>
         </header>
         <section class="resource-table">
             <div class="resource-table__header"><div><h2>{{ __('portal.fees_and_due_dates') }}</h2><p>{{ $ancillaryFees->total() }} {{ __('portal.due_dates_count') }}</p></div></div>

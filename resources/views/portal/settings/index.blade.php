@@ -26,8 +26,8 @@
                         <label class="form-field">
                             <span class="form-field__label">{{ __('portal.portal_language') }}</span>
                             <select name="locale" class="form-select @error('locale') is-invalid @enderror">
-                                <option value="fr" @selected($currentLocale === 'fr')>🇫🇷 Français</option>
-                                <option value="en" @selected($currentLocale === 'en')>🇬🇧 English</option>
+                                <option value="fr" @selected(old('locale', $currentLocale) === 'fr')>🇫🇷 Français</option>
+                                <option value="en" @selected(old('locale', $currentLocale) === 'en')>🇬🇧 English</option>
                             </select>
                             <span class="form-field__help">{{ __('portal.select_language') }}</span>
                             @error('locale')<span class="form-field__error">{{ $message }}</span>@enderror
@@ -48,28 +48,14 @@
                 <div class="form-section__body">
                     <div class="d-flex flex-column gap-3">
                         <label class="d-flex align-items-start gap-3 p-3 rounded bg-body-tertiary border cursor-pointer">
-                            <input type="checkbox" name="email_reminders" value="1" @checked($notifications['email_reminders'] ?? true) class="form-check-input mt-1">
+                            <input type="hidden" name="payment_reminders" value="0">
+                            <input type="checkbox" name="payment_reminders" value="1" @checked(old('payment_reminders', $notifications['payment_reminders'] ?? true)) class="form-check-input mt-1">
                             <div>
                                 <strong class="d-block mb-1">{{ __('portal.payment_reminders') }}</strong>
-                                <span class="text-secondary small">{{ __('portal.payment_reminders_description') }}</span>
+                                <span class="text-secondary small">{{ __('portal.portal_reminders_description') }}</span>
                             </div>
                         </label>
 
-                        <label class="d-flex align-items-start gap-3 p-3 rounded bg-body-tertiary border cursor-pointer">
-                            <input type="checkbox" name="email_receipts" value="1" @checked($notifications['email_receipts'] ?? true) class="form-check-input mt-1">
-                            <div>
-                                <strong class="d-block mb-1">{{ __('portal.payment_confirmation_receipts') }}</strong>
-                                <span class="text-secondary small">{{ __('portal.payment_confirmation_description') }}</span>
-                            </div>
-                        </label>
-
-                        <label class="d-flex align-items-start gap-3 p-3 rounded bg-body-tertiary border cursor-pointer">
-                            <input type="checkbox" name="email_updates" value="1" @checked($notifications['email_updates'] ?? true) class="form-check-input mt-1">
-                            <div>
-                                <strong class="d-block mb-1">{{ __('portal.contract_status_updates') }}</strong>
-                                <span class="text-secondary small">{{ __('portal.contract_status_description') }}</span>
-                            </div>
-                        </label>
                     </div>
                 </div>
             </section>
@@ -78,6 +64,8 @@
                 <button class="btn btn-primary" type="submit">{{ __('portal.save_preferences') }}</button>
             </div>
         </form>
+
+        <x-push-controls />
 
         <!-- Section 03: Statut des fonctionnalités du portail -->
         <section class="form-section mt-4">
@@ -93,31 +81,31 @@
                     <div class="col-md-4">
                         <div class="p-3 border rounded bg-body-tertiary h-100">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="fw-semibold">{{ __('portal.portal_access') }}</span>
-                                <span class="badge {{ $portalEnabled ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
-                                    {{ $portalEnabled ? __('ui.active') : __('ui.disabled') }}
+                                <span class="fw-semibold">{{ __('portal.profile_editing') }}</span>
+                                <span class="badge {{ $allowProfileEdit ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
+                                    {{ $allowProfileEdit ? __('ui.active') : __('ui.disabled') }}
                                 </span>
                             </div>
-                            <small class="text-secondary d-block">{{ __('portal.portal_access_active') }}</small>
+                            <small class="text-secondary d-block">{{ __('portal.profile_editing_description') }}</small>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="p-3 border rounded bg-body-tertiary h-100">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="fw-semibold">{{ __('portal.document_download') }}</span>
-                                <span class="badge {{ $allowDocumentDownload ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' }}">
-                                    {{ $allowDocumentDownload ? __('portal.authorized') : __('portal.restricted') }}
+                                <span class="fw-semibold">{{ __('portal.payment_history') }}</span>
+                                <span class="badge {{ $showPaymentHistory ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' }}">
+                                    {{ $showPaymentHistory ? __('portal.authorized') : __('portal.restricted') }}
                                 </span>
                             </div>
-                            <small class="text-secondary d-block">{{ __('portal.document_download_description') }}</small>
+                            <small class="text-secondary d-block">{{ __('portal.payment_history_description') }}</small>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="p-3 border rounded bg-body-tertiary h-100">
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <span class="fw-semibold">{{ __('portal.online_payment') }}</span>
-                                <span class="badge {{ $allowOnlinePayment ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">
-                                    {{ $allowOnlinePayment ? __('portal.available') : __('portal.not_enabled') }}
+                                <span class="badge bg-secondary-subtle text-secondary">
+                                    {{ __('portal.not_enabled') }}
                                 </span>
                             </div>
                             <small class="text-secondary d-block">{{ __('portal.online_payment_description') }}</small>
@@ -160,7 +148,7 @@
                         <span class="text-secondary small">{{ __('portal.two_factor_security_description') }}</span>
                     </div>
                     <a href="{{ route('portal.two-factor.setup') }}" class="btn {{ auth()->user()->hasTwoFactorAuthenticationEnabled() ? 'btn-outline' : 'btn-primary' }}">
-                        {{ auth()->user()->hasTwoFactorAuthenticationEnabled() ? __('portal.two_factor_setup_label') : __('portal.two_factor_setup_label') }}
+                        {{ __('portal.two_factor_setup_label') }}
                     </a>
                 </div>
             </div>

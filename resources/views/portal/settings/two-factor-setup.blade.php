@@ -74,7 +74,7 @@
                     </div>
                     <div class="form-section__body">
                         <div class="d-flex flex-column align-items-start gap-3">
-                            <div id="portal-qr-code" class="border rounded p-2 bg-white"></div>
+                            <img src="{{ $qrCode }}" alt="{{ __('auth.scan_qr_code') }}" width="200" height="200" class="border rounded p-2 bg-white">
                             <p class="text-secondary small mb-0">
                                 <strong>{{ __('portal.two_factor_manual_key') }}</strong>
                                 <code class="ms-2 auth-secret auth-secret--inline">{{ $secret }}</code>
@@ -106,15 +106,3 @@
         </div>
     </div>
 </x-layouts.app>
-
-@unless(auth()->user()->hasTwoFactorAuthenticationEnabled() || session('recovery_codes'))
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" integrity="sha256-k0BNsOJSfEQSdBn3wFtMQ1bA6LL2x5lUV5Ae0FgZWkk=" crossorigin="anonymous"></script>
-<script>
-    QRCode.toCanvas(
-        document.getElementById('portal-qr-code'),
-        @json($otpauthUri),
-        { width: 200, margin: 2, color: { dark: '#000', light: '#fff' } },
-        function (err) { if (err) console.error(err); }
-    );
-</script>
-@endunless

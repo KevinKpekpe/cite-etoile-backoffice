@@ -35,6 +35,7 @@ use App\Http\Controllers\Portal\SettingController as PortalSettingController;
 use App\Http\Controllers\Portal\SubscriptionController as PortalSubscriptionController;
 use App\Http\Controllers\Portal\TwoFactorAuthenticationController as PortalTwoFactorController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
@@ -68,6 +69,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/password/change', [ForcePasswordChangeController::class, 'store'])->name('password.change.store');
 
     Route::middleware(['2fa', 'force_password_change'])->group(function (): void {
+        Route::post('/push-subscriptions/status', [PushSubscriptionController::class, 'status'])->middleware('throttle:30,1')->name('push-subscriptions.status');
+        Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('push-subscriptions.store');
+        Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:20,1')->name('push-subscriptions.destroy');
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
@@ -170,7 +174,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/', PortalDashboardController::class)->name('dashboard');
             Route::get('/subscriptions', [PortalSubscriptionController::class, 'index'])->name('subscriptions.index');
             Route::get('/subscriptions/{subscription}', [PortalSubscriptionController::class, 'show'])->whereNumber('subscription')->name('subscriptions.show');
-            Route::get('/payments', [PortalPaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments', [PortalPaymentController::class, 'index'])->middleware('can:portal.payments.view')->name('payments.index');
             Route::get('/installments', [PortalInstallmentController::class, 'index'])->name('installments.index');
             Route::get('/ancillary-fees', [PortalAncillaryFeeController::class, 'index'])->name('ancillary-fees.index');
             Route::get('/receipts', [PortalReceiptController::class, 'index'])->name('receipts.index');

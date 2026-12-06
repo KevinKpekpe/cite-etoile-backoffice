@@ -20,19 +20,14 @@ class SettingController extends Controller
         $settingsQuery = Setting::query()->where('setting_group', 'portal')->pluck('value', 'setting_key');
         $currentLocale = App::getLocale();
 
-        $notifications = session('portal_notifications', [
-            'email_reminders' => true,
-            'email_receipts' => true,
-            'email_updates' => true,
-        ]);
+        $notifications = $user->portal_notifications ?? ['payment_reminders' => true];
 
         return view('portal.settings.index', [
             'user' => $user,
             'customer' => $customer,
             'currentLocale' => $currentLocale,
-            'portalEnabled' => filter_var($settingsQuery->get('enabled', '1'), FILTER_VALIDATE_BOOLEAN),
-            'allowDocumentDownload' => filter_var($settingsQuery->get('allow_document_download', '1'), FILTER_VALIDATE_BOOLEAN),
-            'allowOnlinePayment' => filter_var($settingsQuery->get('allow_online_payment', '0'), FILTER_VALIDATE_BOOLEAN),
+            'allowProfileEdit' => filter_var($settingsQuery->get('allow_profile_edit', '1'), FILTER_VALIDATE_BOOLEAN),
+            'showPaymentHistory' => filter_var($settingsQuery->get('show_payment_history', '1'), FILTER_VALIDATE_BOOLEAN),
             'notifications' => $notifications,
         ]);
     }
@@ -41,22 +36,16 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'locale' => ['required', 'string', 'in:fr,en'],
-            'email_reminders' => ['nullable', 'boolean'],
-            'email_receipts' => ['nullable', 'boolean'],
-            'email_updates' => ['nullable', 'boolean'],
+            'payment_reminders' => ['nullable', 'boolean'],
         ]);
 
-        $request->user()->update(['locale' => $validated['locale']]);
+        $notifications = ['payment_reminders' => $request->boolean('payment_reminders')];
+        $request->user()->update([
+            'locale' => $validated['locale'],
+            'portal_notifications' => $notifications,
+        ]);
         session(['locale' => $validated['locale']]);
         App::setLocale($validated['locale']);
-
-        $notifications = [
-            'email_reminders' => $request->boolean('email_reminders'),
-            'email_receipts' => $request->boolean('email_receipts'),
-            'email_updates' => $request->boolean('email_updates'),
-        ];
-
-        session(['portal_notifications' => $notifications]);
 
         AuditLog::query()->create([
             'user_id' => $request->user()->id,

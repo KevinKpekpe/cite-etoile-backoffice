@@ -1,3 +1,4 @@
+import './web-push.js';
 import 'bootstrap';
 import './customer-autocompletion.js';
 import './dashboard-chart.js';

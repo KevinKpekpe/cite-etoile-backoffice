@@ -19,9 +19,9 @@
             <form method="POST" action="{{ route('locale.update') }}" class="mb-3 text-end" aria-label="{{ __('ui.language') }}">
                 @csrf
                 <label class="visually-hidden" for="guest-language">{{ __('ui.language') }}</label>
-                <select id="guest-language" class="form-select form-select-sm d-inline-block w-auto" name="locale" data-auto-submit>
-                    <option value="fr" @selected(app()->getLocale() === 'fr')>Français</option>
-                    <option value="en" @selected(app()->getLocale() === 'en')>English</option>
+                <select id="guest-language" class="form-select form-select-sm d-inline-block" style="appearance: none; background-image: none; width: 36px; height: 36px; padding: 0; text-align: center; cursor: pointer;" name="locale" data-auto-submit>
+                    <option value="fr" aria-label="Français" @selected(app()->getLocale() === 'fr')>🇫🇷</option>
+                    <option value="en" aria-label="English" @selected(app()->getLocale() === 'en')>🇬🇧</option>
                 </select>
             </form>
             <div class="auth-brand">

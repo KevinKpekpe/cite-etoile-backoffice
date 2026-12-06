@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'portal_reminders_description' => 'Receive installment reminders in your portal notifications.',
+    'profile_edit_disabled' => 'Editing personal information is disabled. You can still change your password.',
+    'profile_editing' => 'Profile editing',
+    'profile_editing_description' => 'Permission to edit your personal information.',
+    'payment_history' => 'Payment history',
+    'payment_history_description' => 'Access to the list of your payments.',
     'overview' => 'Overview',
     'my_subscriptions' => 'My subscriptions',
     'my_payments' => 'My payments',
@@ -16,7 +22,7 @@ return [
     'portal_language' => 'Portal language',
     'select_language' => 'Select your preferred language for the entire portal.',
     'notifications_title' => 'Notifications & email alerts',
-    'choose_notifications' => 'Choose which notifications you would like to receive by email.',
+    'choose_notifications' => 'Choose which notifications you would like to receive in the portal.',
     'payment_reminders' => 'Payment due date reminders',
     'payment_reminders_description' => 'Receive an automatic email reminder before each installment due date.',
     'payment_confirmation_receipts' => 'Payment confirmation and receipts',
@@ -140,7 +146,7 @@ return [
     'online_payment' => 'Online payment',
     'available' => 'Available',
     'not_enabled' => 'Not enabled',
-    'online_payment_description' => 'Pay your installments directly by card or Mobile Money.',
+    'online_payment_description' => 'Online payment is not yet available in the portal.',
     'security_profile' => 'Security and profile',
     'security_profile_description' => 'Manage the security of your login details.',
     'personal_information_and_password' => 'Your personal information and password',

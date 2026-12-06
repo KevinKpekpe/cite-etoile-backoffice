@@ -8,6 +8,10 @@
             </div>
         </header>
 
+        @cannot('portal.profile.update')
+            <p role="status">{{ __('portal.profile_edit_disabled') }}</p>
+        @endcannot
+        <fieldset @disabled(! auth()->user()->can('portal.profile.update'))>
         <form method="POST" action="{{ route('portal.profile.update') }}" enctype="multipart/form-data" class="form-page__content">
             @csrf
             @method('PUT')
@@ -53,6 +57,7 @@
             </section>
             <div class="form-actions"><button class="btn btn-primary" type="submit">{{ __('portal.save_changes') }}</button></div>
         </form>
+        </fieldset>
 
         <section class="form-section profile-security-section">
             <div class="form-section__header"><span class="form-section__number">02</span><div><h2>{{ __('portal.password') }}</h2><p>{{ __('portal.choose_password') }}</p></div></div>

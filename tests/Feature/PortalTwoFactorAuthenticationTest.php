@@ -22,7 +22,9 @@ beforeEach(function () {
 it('lets a customer view the portal two-factor setup page', function () {
     $this->actingAs($this->portalUser)
         ->get(route('portal.two-factor.setup'))
-        ->assertOk();
+        ->assertOk()
+        ->assertSee('src="data:image/svg+xml;base64,', false)
+        ->assertDontSee('cdn.jsdelivr.net/npm/qrcode', false);
 });
 
 it('lets a customer enable two-factor authentication on the portal', function () {
@@ -55,9 +57,9 @@ it('rejects an invalid TOTP code when enabling portal two-factor', function () {
 it('lets a customer disable two-factor authentication on the portal', function () {
     $secret = app(Totp::class)->generateSecret();
     $this->portalUser->forceFill([
-        'two_factor_secret'         => $secret,
+        'two_factor_secret' => $secret,
         'two_factor_recovery_codes' => [],
-        'two_factor_confirmed_at'   => now(),
+        'two_factor_confirmed_at' => now(),
     ])->save();
 
     $this->actingAs($this->portalUser)
