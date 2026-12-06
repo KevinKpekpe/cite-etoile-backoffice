@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\SettingService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,6 +14,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        Gate::define('portal.payments.view', fn (User $user): bool => $user->hasPermission('portal.view')
+            && app(SettingService::class)->boolean('portal', 'show_payment_history', true));
+        Gate::define('portal.profile.update', fn (User $user): bool => $user->hasPermission('profile.update')
+            && app(SettingService::class)->boolean('portal', 'allow_profile_edit', true));
+
         Gate::before(fn (User $user): ?bool => $user->hasRole('super_admin') ? true : null);
 
         foreach (['dashboard.view', 'customers.view', 'customers.create', 'customers.update', 'customers.delete', 'customers.restore', 'customers.force_delete',

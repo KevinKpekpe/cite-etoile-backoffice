@@ -8,6 +8,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+it('renders a local QR image and preserves the setup secret for an administrator', function () {
+    $this->seed(RoleSeeder::class);
+    $user = User::factory()->create();
+    $user->roles()->attach(Role::query()->where('name', 'admin')->firstOrFail());
+    $secret = app(Totp::class)->generateSecret();
+
+    $this->actingAs($user)->withSession(['auth.two_factor_setup_secret' => $secret])
+        ->get(route('two-factor.setup'))
+        ->assertSee('src="data:image/svg+xml;base64,', false)
+        ->assertSee($secret)
+        ->assertSessionHas('auth.two_factor_setup_secret', $secret);
+});
+
 it('lets an administrator enable two factor authentication', function () {
     $this->seed(RoleSeeder::class);
     $user = User::factory()->create();

@@ -29,7 +29,7 @@ class UpdateSettingsRequest extends FormRequest
         return [
             // Company & project
             'company.name' => ['required', 'string', 'max:150'],
-            'company.logo' => ['nullable', 'url', 'max:500'],
+            'company.logo' => ['exclude'],
             'company.phone' => ['nullable', 'string', 'max:50'],
             'company.email' => ['nullable', 'email', 'max:190'],
             'company.address' => ['nullable', 'string', 'max:500'],

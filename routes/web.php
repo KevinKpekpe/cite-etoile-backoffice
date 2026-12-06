@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AncillaryFeeController;
 use App\Http\Controllers\AncillaryFeeTypeController;
+use App\Http\Controllers\ApplicationLogoController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
@@ -17,7 +18,9 @@ use App\Http\Controllers\CustomerStatementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstallmentController;
 use App\Http\Controllers\InstallmentScheduleController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NeighborhoodController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentPlanController;
 use App\Http\Controllers\PaymentReversalController;
@@ -28,8 +31,11 @@ use App\Http\Controllers\Portal\InstallmentController as PortalInstallmentContro
 use App\Http\Controllers\Portal\PaymentController as PortalPaymentController;
 use App\Http\Controllers\Portal\ProfileController as PortalProfileController;
 use App\Http\Controllers\Portal\ReceiptController as PortalReceiptController;
+use App\Http\Controllers\Portal\SettingController as PortalSettingController;
 use App\Http\Controllers\Portal\SubscriptionController as PortalSubscriptionController;
+use App\Http\Controllers\Portal\TwoFactorAuthenticationController as PortalTwoFactorController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
@@ -38,6 +44,10 @@ use App\Http\Controllers\SubscriptionStatusController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VerifyReceiptController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/branding/logo', [ApplicationLogoController::class, 'show'])->name('branding.logo');
+
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::get('/verify/receipts/{verificationCode}', VerifyReceiptController::class)->middleware('throttle:30,1')->name('receipts.verify');
 
@@ -59,6 +69,12 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/password/change', [ForcePasswordChangeController::class, 'store'])->name('password.change.store');
 
     Route::middleware(['2fa', 'force_password_change'])->group(function (): void {
+        Route::post('/push-subscriptions/status', [PushSubscriptionController::class, 'status'])->middleware('throttle:30,1')->name('push-subscriptions.status');
+        Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('push-subscriptions.store');
+        Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:20,1')->name('push-subscriptions.destroy');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
         Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
         Route::get('/account/two-factor', [TwoFactorAuthenticationController::class, 'setup'])->name('two-factor.setup');
         Route::post('/account/two-factor', [TwoFactorAuthenticationController::class, 'enable'])->middleware('throttle:6,1')->name('two-factor.enable');
@@ -136,6 +152,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/reports/export/{report}', [ReportController::class, 'export'])->middleware('can:reports.view')->name('reports.export');
         Route::get('/reports/customers/{customer}/statement', CustomerStatementController::class)->middleware('can:reports.view')->name('reports.customers.statement');
         Route::get('/audit-logs', AuditLogController::class)->middleware('can:audit_logs.view')->name('audit-logs.index');
+        Route::post('/settings/logo', [ApplicationLogoController::class, 'update'])->name('settings.logo.update');
         Route::get('/settings', [SettingController::class, 'index'])->middleware('can:settings.manage')->name('settings.index');
         Route::put('/settings', [SettingController::class, 'update'])->middleware('can:settings.manage')->name('settings.update');
 
@@ -157,7 +174,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/', PortalDashboardController::class)->name('dashboard');
             Route::get('/subscriptions', [PortalSubscriptionController::class, 'index'])->name('subscriptions.index');
             Route::get('/subscriptions/{subscription}', [PortalSubscriptionController::class, 'show'])->whereNumber('subscription')->name('subscriptions.show');
-            Route::get('/payments', [PortalPaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments', [PortalPaymentController::class, 'index'])->middleware('can:portal.payments.view')->name('payments.index');
             Route::get('/installments', [PortalInstallmentController::class, 'index'])->name('installments.index');
             Route::get('/ancillary-fees', [PortalAncillaryFeeController::class, 'index'])->name('ancillary-fees.index');
             Route::get('/receipts', [PortalReceiptController::class, 'index'])->name('receipts.index');
@@ -165,6 +182,11 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/profile', [PortalProfileController::class, 'edit'])->middleware('can:profile.view')->name('profile.edit');
             Route::put('/profile', [PortalProfileController::class, 'update'])->middleware('can:profile.update')->name('profile.update');
             Route::put('/profile/password', [PortalProfileController::class, 'updatePassword'])->middleware('can:profile.update')->name('profile.password.update');
+            Route::get('/settings', [PortalSettingController::class, 'index'])->name('settings.index');
+            Route::put('/settings', [PortalSettingController::class, 'update'])->name('settings.update');
+            Route::get('/settings/two-factor', [PortalTwoFactorController::class, 'setup'])->name('two-factor.setup');
+            Route::post('/settings/two-factor', [PortalTwoFactorController::class, 'enable'])->middleware('throttle:6,1')->name('two-factor.enable');
+            Route::delete('/settings/two-factor', [PortalTwoFactorController::class, 'disable'])->name('two-factor.disable');
         });
     });
 });
