@@ -1575,6 +1575,51 @@ textarea:focus {
     color: var(--app-text-muted);
 }
 
+.resource-pagination nav a,
+.resource-pagination nav [aria-current='page'] > span,
+.resource-pagination nav [aria-disabled='true'] > span {
+    align-items: center;
+    background: var(--app-surface);
+    border-color: var(--app-border);
+    color: var(--app-text);
+    display: inline-flex;
+    height: 2.25rem;
+    justify-content: center;
+    line-height: 1;
+    min-width: 2.25rem;
+    padding: 0 0.75rem !important;
+    vertical-align: middle;
+}
+
+.resource-pagination nav [aria-current='page'],
+.resource-pagination nav [aria-disabled='true'] {
+    display: inline-flex;
+    vertical-align: middle;
+}
+
+.resource-pagination nav [aria-current='page'] > span {
+    background: var(--app-primary);
+    border-color: var(--app-primary);
+    color: #102f29;
+    font-weight: 700;
+}
+
+.resource-pagination nav [aria-disabled='true'] > span {
+    background: var(--app-surface-muted);
+    color: var(--app-text-soft);
+}
+
+.resource-pagination nav a:hover {
+    background: var(--app-surface-muted);
+    color: var(--app-primary);
+}
+
+.resource-pagination nav a:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
+    z-index: 1;
+}
+
 .form-page {
     display: grid;
     gap: 1.25rem;

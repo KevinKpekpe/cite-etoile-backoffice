@@ -1,20 +1,20 @@
-<x-layouts.app title="Corbeille clients">
+<x-layouts.app title="{{ __('Corbeille clients') }}">
     <div class="resource-page">
         <header class="resource-heading">
             <div>
-                <p class="app-kicker">Archivage</p>
-                <h1 class="resource-heading__title">Corbeille clients</h1>
-                <p class="resource-heading__description">Restaurez les dossiers supprimés ou retirez-les définitivement selon vos permissions.</p>
+                <p class="app-kicker">{{ __("Archivage") }}</p>
+                <h1 class="resource-heading__title">{{ __("Corbeille clients") }}</h1>
+                <p class="resource-heading__description">{{ __("Restaurez les dossiers supprimés ou retirez-les définitivement selon vos permissions.") }}</p>
             </div>
             <div class="resource-heading__actions">
-                <a href="{{ route('customers.index') }}" class="btn btn-outline-secondary resource-button">Retour aux clients</a>
+                <a href="{{ route('customers.index') }}" class="btn btn-outline-secondary resource-button">{{ __("Retour aux clients") }}</a>
             </div>
         </header>
 
         <section class="resource-table">
             <div class="resource-table__header">
                 <div>
-                    <h2>Dossiers clients supprimés</h2>
+                    <h2>{{ __("Dossiers clients supprimés") }}</h2>
                     <p>{{ $customers->total() }} {{ Str::plural('dossier', $customers->total()) }}</p>
                 </div>
             </div>
@@ -22,12 +22,12 @@
                 <table class="table resource-data-table align-middle mb-0">
                     <thead>
                         <tr>
-                            <th scope="col">Numéro</th>
-                            <th scope="col">Client</th>
-                            <th scope="col">Coordonnées</th>
-                            <th scope="col">Responsable</th>
-                            <th scope="col">Suppression</th>
-                            <th scope="col" class="text-end">Actions</th>
+                            <th scope="col">{{ __("Numéro") }}</th>
+                            <th scope="col">{{ __("Client") }}</th>
+                            <th scope="col">{{ __("Coordonnées") }}</th>
+                            <th scope="col">{{ __("Responsable") }}</th>
+                            <th scope="col">{{ __("Suppression") }}</th>
+                            <th scope="col" class="text-end">{{ __("Actions") }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -44,7 +44,7 @@
                                             <form method="POST" action="{{ route('customers.restore', $customer) }}" class="d-inline">
                                                 @csrf
                                                 <button class="btn btn-sm btn-outline-success py-1 px-2" type="submit">
-                                                    Restaurer
+                                                    {{ __("Restaurer") }}
                                                 </button>
                                             </form>
                                         @endcan
@@ -53,7 +53,7 @@
                                                 @csrf
                                                 @method('DELETE')
                                                 <button class="btn btn-sm btn-outline-danger py-1 px-2" type="submit">
-                                                    Supprimer
+                                                    {{ __("Supprimer") }}
                                                 </button>
                                             </form>
                                         @endcan
@@ -64,8 +64,8 @@
                             <tr>
                                 <td colspan="6">
                                     <div class="resource-empty">
-                                        <strong>La corbeille est vide</strong>
-                                        <span>Aucun dossier client supprimé.</span>
+                                        <strong>{{ __("La corbeille est vide") }}</strong>
+                                        <span>{{ __("Aucun dossier client supprimé.") }}</span>
                                     </div>
                                 </td>
                             </tr>
