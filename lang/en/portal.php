@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'identity_change_requires_staff' => 'To change your first name, last name, middle name or nationality, contact an authorized staff member to approve the correction.',
     'portal_reminders_description' => 'Receive installment reminders in your portal notifications.',
     'profile_edit_disabled' => 'Editing personal information is disabled. You can still change your password.',
     'profile_editing' => 'Profile editing',

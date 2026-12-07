@@ -361,6 +361,13 @@
             @endcan
         </section>
 
+        <section class="detail-sheet">
+            <div class="detail-section">
+                <h2>{{ __('identity_changes.title') }}</h2>
+                @include('customers.identity-changes', ['canReview' => auth()->user()->can('customers.update')])
+            </div>
+        </section>
+
         {{-- Accès portail client --}}
         @can('customers.update')
             <section class="detail-sheet" aria-labelledby="customer-portal-title">

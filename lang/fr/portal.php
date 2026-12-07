@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'identity_change_requires_staff' => 'Pour modifier votre prénom, nom, postnom ou nationalité, contactez un agent habilité afin de faire valider la correction.',
     'portal_reminders_description' => 'Recevoir les rappels d’échéances dans les notifications du portail.',
     'profile_edit_disabled' => 'La modification des informations personnelles est désactivée. Vous pouvez toujours changer votre mot de passe.',
     'profile_editing' => 'Modification du profil',

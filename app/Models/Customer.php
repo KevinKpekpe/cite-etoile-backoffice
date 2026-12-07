@@ -52,6 +52,12 @@ class Customer extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /** @return HasMany<IdentityChangeRequest, $this> */
+    public function identityChangeRequests(): HasMany
+    {
+        return $this->hasMany(IdentityChangeRequest::class);
+    }
+
     protected function casts(): array
     {
         return ['birth_date' => 'date'];

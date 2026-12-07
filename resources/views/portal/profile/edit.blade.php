@@ -44,11 +44,12 @@
 
             <section class="form-section">
                 <div class="form-section__header"><span class="form-section__number">02</span><div><h2>{{ __('portal.identity_contact') }}</h2><p>{{ __('portal.contact_details_description') }}</p></div></div>
+                <p role="status">{{ __('portal.identity_change_requires_staff') }}</p>
                 <div class="form-section__body"><div class="form-grid form-grid--three" data-customer-form>
                     @foreach(['first_name' => 'Prénom', 'last_name' => 'Nom', 'middle_name' => 'Postnom', 'phone' => 'Téléphone principal', 'secondary_phone' => 'Téléphone secondaire', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail', 'commune' => 'Commune', 'city' => 'Ville', 'country' => 'Pays', 'nationality' => 'Nationalité'] as $field => $label)
                         <label class="form-field">
                             <span class="form-field__label">{{ $label }}@if(in_array($field, ['first_name', 'last_name', 'phone']))<span class="form-required">*</span>@endif</span>
-                            <input id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $customer->{$field}) }}" class="form-control @error($field) is-invalid @enderror" @required(in_array($field, ['first_name', 'last_name', 'phone']))>
+                            <input @readonly(in_array($field, ['first_name', 'last_name', 'middle_name', 'nationality'])) id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $customer->{$field}) }}" class="form-control @error($field) is-invalid @enderror" @required(in_array($field, ['first_name', 'last_name', 'phone']))>
                             @error($field)<span class="form-field__error">{{ $message }}</span>@enderror
                         </label>
                     @endforeach
@@ -58,6 +59,29 @@
             <div class="form-actions"><button class="btn btn-primary" type="submit">{{ __('portal.save_changes') }}</button></div>
         </form>
         </fieldset>
+
+        <section class="form-section">
+            <div class="form-section__header"><h2>{{ __('identity_changes.title') }}</h2></div>
+            <div class="form-section__body">
+                <p>{{ __('identity_changes.description') }}</p>
+                @can('portal.profile.update')
+                    <form method="POST" action="{{ route('portal.identity-changes.store') }}">
+                        @csrf
+                        @foreach(['first_name', 'last_name', 'middle_name', 'nationality'] as $field)
+                            <label class="form-field">
+                                <span>{{ __('identity_changes.'.$field) }}</span>
+                                <input class="form-control" name="{{ $field }}" value="{{ old($field, $customer->{$field}) }}" maxlength="100" @required(in_array($field, ['first_name', 'last_name']))>
+                                @error($field)<span class="form-field__error">{{ $message }}</span>@enderror
+                            </label>
+                        @endforeach
+                        <label class="form-field"><span>{{ __('identity_changes.reason') }}</span><textarea class="form-control" name="reason" required maxlength="2000">{{ old('reason') }}</textarea></label>
+                        @error('reason')<p class="form-field__error">{{ $message }}</p>@enderror
+                        <button type="submit" class="btn btn-primary">{{ __('identity_changes.submit') }}</button>
+                    </form>
+                @endcan
+                @include('customers.identity-changes', ['canReview' => false])
+            </div>
+        </section>
 
         <section class="form-section profile-security-section">
             <div class="form-section__header"><span class="form-section__number">02</span><div><h2>{{ __('portal.password') }}</h2><p>{{ __('portal.choose_password') }}</p></div></div>
