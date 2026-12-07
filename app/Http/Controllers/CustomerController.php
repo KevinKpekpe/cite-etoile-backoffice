@@ -227,7 +227,7 @@ class CustomerController extends Controller
             'receipts' => fn ($query) => $query->latest('issued_at'),
         ]);
 
-        return view('customers.show', compact('customer'));
+        return view('customers.show', ['customer' => $customer, 'identityChanges' => $customer->identityChangeRequests()->latest()->paginate(10)]);
     }
 
     /**
