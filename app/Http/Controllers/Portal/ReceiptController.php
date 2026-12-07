@@ -22,6 +22,7 @@ class ReceiptController extends Controller
     public function download(Request $request, int $receipt): StreamedResponse
     {
         $receipt = $request->user()->customer()->firstOrFail()->receipts()->findOrFail($receipt);
+        abort_unless($receipt->status === 'valid' && $receipt->payment?->status === 'validated', 404);
         abort_if($receipt->pdf_path === null || ! Storage::disk('local')->exists($receipt->pdf_path), 404);
         AuditLog::query()->create([
             'user_id' => $request->user()->id, 'action' => 'portal.receipt.downloaded', 'entity_type' => $receipt::class,

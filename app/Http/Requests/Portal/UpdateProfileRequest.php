@@ -5,6 +5,7 @@ namespace App\Http\Requests\Portal;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateProfileRequest extends FormRequest
 {
@@ -39,5 +40,19 @@ class UpdateProfileRequest extends FormRequest
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
+    }
+
+    /** @return array<callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $customer = $this->user()->customer()->firstOrFail();
+
+            foreach (['first_name', 'last_name', 'middle_name', 'nationality'] as $field) {
+                if ($this->exists($field) && $this->input($field) !== $customer->{$field}) {
+                    $validator->errors()->add($field, __('portal.identity_change_requires_staff'));
+                }
+            }
+        }];
     }
 }

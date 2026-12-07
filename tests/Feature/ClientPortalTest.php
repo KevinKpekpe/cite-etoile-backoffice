@@ -107,11 +107,11 @@ it('lists only the connected customer’s ancillary fees and scopes their receip
 });
 
 it('updates allowed profile fields and audits the change', function () {
-    $payload = ['first_name' => 'Aminata', 'last_name' => 'Mbuyi', 'middle_name' => null, 'phone' => '+243999000111', 'secondary_phone' => null, 'whatsapp' => null, 'email' => 'aminata@example.test', 'address' => 'Kinshasa', 'commune' => 'Gombe', 'city' => 'Kinshasa', 'country' => 'RDC'];
+    $payload = ['first_name' => 'Amina', 'last_name' => 'Mbuyi', 'middle_name' => $this->customer->middle_name, 'phone' => '+243999000111', 'secondary_phone' => null, 'whatsapp' => null, 'email' => 'aminata@example.test', 'address' => 'Kinshasa', 'commune' => 'Gombe', 'city' => 'Kinshasa', 'country' => 'RDC'];
 
     $this->actingAs($this->user)->put(route('portal.profile.update'), $payload)->assertRedirect()->assertSessionHasNoErrors();
 
-    $this->assertDatabaseHas('customers', ['id' => $this->customer->id, 'first_name' => 'Aminata', 'phone' => '+243999000111']);
+    $this->assertDatabaseHas('customers', ['id' => $this->customer->id, 'first_name' => 'Amina', 'phone' => '+243999000111']);
     $this->assertDatabaseHas('users', ['id' => $this->user->id, 'email' => 'aminata@example.test']);
     $this->assertDatabaseHas('audit_logs', ['action' => 'portal.profile.updated', 'entity_id' => $this->customer->id]);
 });
@@ -150,3 +150,39 @@ it('rejects invalid profile data and users without portal permission', function 
     $staff->roles()->attach(Role::query()->where('name', 'commercial')->firstOrFail());
     $this->actingAs($staff)->get(route('portal.dashboard'))->assertForbidden();
 });
+
+it('rejects identity changes without applying other profile changes', function (string $field) {
+    $original = $this->customer->fresh()->getAttributes();
+    $payload = ['first_name' => $this->customer->first_name, 'last_name' => $this->customer->last_name, 'phone' => '123456789'];
+    $payload[$field] = 'Unauthorized change';
+
+    $this->actingAs($this->user)->put(route('portal.profile.update'), $payload)
+        ->assertSessionHasErrors([$field => __('portal.identity_change_requires_staff')]);
+
+    expect($this->customer->fresh()->getAttributes())->toBe($original);
+    expect($this->user->fresh()->first_name)->toBe('Amina');
+    $this->assertDatabaseMissing('audit_logs', ['action' => 'portal.profile.updated']);
+})->with(['first_name', 'last_name', 'middle_name', 'nationality']);
+
+it('only lists validated payments for the connected customer', function () {
+    $subscription = Subscription::factory()->for($this->customer)->create();
+    Payment::factory()->for($subscription)->create(['customer_id' => $this->customer->id, 'status' => 'validated', 'payment_reference' => 'PAY-VALID']);
+    Payment::factory()->for($subscription)->create(['customer_id' => $this->customer->id, 'status' => 'reversed', 'payment_reference' => 'PAY-REVERSED']);
+
+    $this->actingAs($this->user)->get(route('portal.payments.index'))
+        ->assertSee('PAY-VALID')->assertDontSee('PAY-REVERSED');
+});
+
+it('refuses previously signed downloads after a receipt or payment is cancelled', function (string $receiptStatus, string $paymentStatus) {
+    $payment = Payment::factory()->create(['customer_id' => $this->customer->id]);
+    $receipt = Receipt::factory()->for($payment)->create(['pdf_path' => 'receipts/cancelled.pdf', 'status' => 'valid']);
+    Storage::disk('local')->put($receipt->pdf_path, '%PDF old valid receipt');
+    $url = URL::temporarySignedRoute('portal.receipts.download', now()->addMinutes(10), $receipt);
+    $receipt->update(['status' => $receiptStatus]);
+    $payment->update(['status' => $paymentStatus]);
+
+    $this->actingAs($this->user)->get($url)->assertNotFound();
+
+    $this->get(route('portal.receipts.index'))->assertDontSee($url, false);
+    $this->assertDatabaseMissing('audit_logs', ['action' => 'portal.receipt.downloaded']);
+})->with([['cancelled', 'validated'], ['valid', 'reversed']]);

@@ -18,7 +18,9 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('portal.profile.edit', ['customer' => $request->user()->customer()->firstOrFail()]);
+        $customer = $request->user()->customer()->firstOrFail();
+
+        return view('portal.profile.edit', ['customer' => $customer, 'identityChanges' => $customer->identityChangeRequests()->latest()->paginate(10)]);
     }
 
     public function updatePassword(UpdateProfilePasswordRequest $request): RedirectResponse
@@ -42,7 +44,7 @@ class ProfileController extends Controller
     {
         $customer = $request->user()->customer()->firstOrFail();
         $user = $request->user();
-        $values = $request->safe()->except(['avatar', 'remove_avatar']);
+        $values = $request->safe()->except(['avatar', 'remove_avatar', 'first_name', 'last_name', 'middle_name', 'nationality']);
         $oldValues = $customer->only(array_keys($values));
 
         if ($request->boolean('remove_avatar')) {
@@ -65,8 +67,6 @@ class ProfileController extends Controller
             $customer->update($values);
 
             $userUpdateData = [
-                'first_name' => $values['first_name'],
-                'last_name' => $values['last_name'],
                 'phone' => $values['phone'],
                 'email' => $values['email'] ?? $user->email,
             ];

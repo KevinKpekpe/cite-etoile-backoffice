@@ -16,6 +16,7 @@ use App\Http\Controllers\CustomerDocumentController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\CustomerStatementController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IdentityChangeRequestController;
 use App\Http\Controllers\InstallmentController;
 use App\Http\Controllers\InstallmentScheduleController;
 use App\Http\Controllers\LocaleController;
@@ -82,6 +83,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/account/profile', [ProfileController::class, 'update'])->name('profile.update');
 
+        Route::patch('/customers/{customer}/identity-changes/{identityChangeRequest}', [IdentityChangeRequestController::class, 'update'])->middleware('can:customers.update')->whereNumber('identityChangeRequest')->name('customers.identity-changes.update');
         Route::get('/customers', [CustomerController::class, 'index'])->middleware('can:customers.view')->name('customers.index');
         Route::get('/customers/trashed', [CustomerController::class, 'trashed'])->middleware('can:customers.delete')->name('customers.trashed');
         Route::get('/customers/create', [CustomerController::class, 'create'])->middleware('can:customers.create')->name('customers.create');
@@ -179,6 +181,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/ancillary-fees', [PortalAncillaryFeeController::class, 'index'])->name('ancillary-fees.index');
             Route::get('/receipts', [PortalReceiptController::class, 'index'])->name('receipts.index');
             Route::get('/receipts/{receipt}/download', [PortalReceiptController::class, 'download'])->middleware('signed')->whereNumber('receipt')->name('receipts.download');
+            Route::post('/identity-changes', [App\Http\Controllers\Portal\IdentityChangeRequestController::class, 'store'])->middleware('throttle:6,1')->name('identity-changes.store');
             Route::get('/profile', [PortalProfileController::class, 'edit'])->middleware('can:profile.view')->name('profile.edit');
             Route::put('/profile', [PortalProfileController::class, 'update'])->middleware('can:profile.update')->name('profile.update');
             Route::put('/profile/password', [PortalProfileController::class, 'updatePassword'])->middleware('can:profile.update')->name('profile.password.update');
