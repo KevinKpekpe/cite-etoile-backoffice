@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'field' => 'Information',
+    'before' => 'Value when requested',
+    'after' => 'Requested correction',
+    'reviewed_at' => 'Reviewed on',
+
     'title' => 'Identity correction requests',
     'description' => 'Your identity remains unchanged until authorized staff approve your request.',
     'first_name' => 'First name',

@@ -361,9 +361,12 @@
             @endcan
         </section>
 
-        <section class="detail-sheet">
-            <div class="detail-section">
-                <h2>{{ __('identity_changes.title') }}</h2>
+        <section class="form-section">
+            <div class="form-section__header">
+                <span class="form-section__number"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+                <div><h2>{{ __('identity_changes.title') }}</h2><p>{{ __('identity_changes.description') }}</p></div>
+            </div>
+            <div class="form-section__body">
                 @include('customers.identity-changes', ['canReview' => auth()->user()->can('customers.update')])
             </div>
         </section>

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'field' => 'Information',
+    'before' => 'Valeur actuelle à la demande',
+    'after' => 'Correction demandée',
+    'reviewed_at' => 'Décision du',
+
     'title' => 'Demandes de correction d’identité',
     'description' => 'Votre identité reste inchangée jusqu’à validation par un agent habilité.',
     'first_name' => 'Prénom',

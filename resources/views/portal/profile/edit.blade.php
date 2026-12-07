@@ -61,22 +61,23 @@
         </fieldset>
 
         <section class="form-section">
-            <div class="form-section__header"><h2>{{ __('identity_changes.title') }}</h2></div>
+            <div class="form-section__header"><span class="form-section__number">03</span><div><h2>{{ __('identity_changes.title') }}</h2><p>{{ __('identity_changes.description') }}</p></div></div>
             <div class="form-section__body">
-                <p>{{ __('identity_changes.description') }}</p>
                 @can('portal.profile.update')
-                    <form method="POST" action="{{ route('portal.identity-changes.store') }}">
+                    <form method="POST" action="{{ route('portal.identity-changes.store') }}" class="form-page__content mb-4">
                         @csrf
+                        <div class="form-grid">
                         @foreach(['first_name', 'last_name', 'middle_name', 'nationality'] as $field)
                             <label class="form-field">
-                                <span>{{ __('identity_changes.'.$field) }}</span>
+                                <span class="form-field__label">{{ __('identity_changes.'.$field) }}@if(in_array($field, ['first_name', 'last_name']))<span class="form-required">*</span>@endif</span>
                                 <input class="form-control" name="{{ $field }}" value="{{ old($field, $customer->{$field}) }}" maxlength="100" @required(in_array($field, ['first_name', 'last_name']))>
                                 @error($field)<span class="form-field__error">{{ $message }}</span>@enderror
                             </label>
                         @endforeach
-                        <label class="form-field"><span>{{ __('identity_changes.reason') }}</span><textarea class="form-control" name="reason" required maxlength="2000">{{ old('reason') }}</textarea></label>
+                        <label class="form-field form-grid__wide"><span class="form-field__label">{{ __('identity_changes.reason') }}<span class="form-required">*</span></span><textarea class="form-control" name="reason" rows="3" required maxlength="2000">{{ old('reason') }}</textarea></label>
+                        </div>
                         @error('reason')<p class="form-field__error">{{ $message }}</p>@enderror
-                        <button type="submit" class="btn btn-primary">{{ __('identity_changes.submit') }}</button>
+                        <div class="form-actions"><button type="submit" class="btn btn-primary"><i class="bi bi-send me-1" aria-hidden="true"></i>{{ __('identity_changes.submit') }}</button></div>
                     </form>
                 @endcan
                 @include('customers.identity-changes', ['canReview' => false])
@@ -84,7 +85,7 @@
         </section>
 
         <section class="form-section profile-security-section">
-            <div class="form-section__header"><span class="form-section__number">02</span><div><h2>{{ __('portal.password') }}</h2><p>{{ __('portal.choose_password') }}</p></div></div>
+            <div class="form-section__header"><span class="form-section__number">04</span><div><h2>{{ __('portal.password') }}</h2><p>{{ __('portal.choose_password') }}</p></div></div>
             <div class="form-section__body">
                 <form method="POST" action="{{ route('portal.profile.password.update') }}" class="form-page__content">
                     @csrf
