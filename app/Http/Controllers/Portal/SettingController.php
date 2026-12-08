@@ -37,9 +37,13 @@ class SettingController extends Controller
         $validated = $request->validate([
             'locale' => ['required', 'string', 'in:fr,en'],
             'payment_reminders' => ['nullable', 'boolean'],
+            'construction_updates' => ['sometimes', 'boolean'],
         ]);
 
-        $notifications = ['payment_reminders' => $request->boolean('payment_reminders')];
+        $notifications = [...($request->user()->portal_notifications ?? []), 'payment_reminders' => $request->boolean('payment_reminders')];
+        if ($request->has('construction_updates')) {
+            $notifications['construction_updates'] = $request->boolean('construction_updates');
+        }
         $request->user()->update([
             'locale' => $validated['locale'],
             'portal_notifications' => $notifications,

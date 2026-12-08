@@ -102,6 +102,7 @@ class SubscriptionController extends Controller
                 'subscription_number' => 'SUB-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),
                 'expected_end_date' => $plan->duration_months > 0 ? $startDate->addMonths($plan->duration_months)->toDateString() : $startDate->toDateString(),
                 'contract_total' => $plan->total_price, 'monthly_amount' => $plan->monthly_amount,
+                'includes_construction' => $plan->includes_construction,
                 'duration_months' => $plan->duration_months, 'created_by' => $request->user()->id,
             ]);
 

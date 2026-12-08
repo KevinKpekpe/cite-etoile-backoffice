@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['code', 'name', 'total_price', 'monthly_amount', 'duration_months', 'frequency', 'active', 'valid_from', 'valid_until', 'description'])]
+#[Fillable(['includes_construction', 'code', 'name', 'total_price', 'monthly_amount', 'duration_months', 'frequency', 'active', 'valid_from', 'valid_until', 'description'])]
 class PaymentPlan extends Model
 {
     /** @use HasFactory<PaymentPlanFactory> */
@@ -24,6 +24,7 @@ class PaymentPlan extends Model
     protected function casts(): array
     {
         return [
+            'includes_construction' => 'boolean',
             'total_price' => 'decimal:2',
             'monthly_amount' => 'decimal:2',
             'active' => 'boolean',

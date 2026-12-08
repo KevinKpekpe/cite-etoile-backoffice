@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['subscription_number', 'customer_id', 'plot_id', 'payment_plan_id', 'subscription_date', 'start_date', 'expected_end_date', 'contract_total', 'monthly_amount', 'duration_months', 'development_payment_mode', 'commercial_status', 'financial_status', 'administrative_status', 'created_by'])]
+#[Fillable(['includes_construction', 'subscription_number', 'customer_id', 'plot_id', 'payment_plan_id', 'subscription_date', 'start_date', 'expected_end_date', 'contract_total', 'monthly_amount', 'duration_months', 'development_payment_mode', 'commercial_status', 'financial_status', 'administrative_status', 'created_by'])]
 class Subscription extends Model
 {
     /** @use HasFactory<SubscriptionFactory> */
@@ -64,9 +64,16 @@ class Subscription extends Model
         return $this->hasMany(Receipt::class);
     }
 
+    /** @return HasMany<ConstructionUpdate, $this> */
+    public function constructionUpdates(): HasMany
+    {
+        return $this->hasMany(ConstructionUpdate::class);
+    }
+
     protected function casts(): array
     {
         return [
+            'includes_construction' => 'boolean',
             'subscription_date' => 'date',
             'start_date' => 'date',
             'expected_end_date' => 'date',

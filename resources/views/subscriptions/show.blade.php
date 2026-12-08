@@ -66,6 +66,9 @@
                 @endif
             </div>
         </header>
+        @if($subscription->includes_construction)
+            <div class="resource-heading__actions"><a class="btn btn-outline" href="{{ route('construction.index', $subscription) }}"><i class="bi bi-building" aria-hidden="true"></i>{{ __('construction.title') }}</a></div>
+        @endif
 
         <div class="record-metrics record-metrics--bordered">
             <div>
@@ -89,7 +92,7 @@
             <section class="detail-section">
                 <div class="detail-section__heading"><p class="app-kicker">{{ __("Contrat") }}</p><h2>{{ __("Conditions figées") }}</h2></div>
                 <dl class="detail-grid">
-                    <div><dt>{{ __("Formule") }}</dt><dd>{{ $subscription->paymentPlan->name }}</dd></div>
+                    <div><dt>{{ __("Formule") }}</dt><dd>{{ $subscription->paymentPlan->name }} @if($subscription->includes_construction)<span class="status-badge status-badge--active"><i class="bi bi-building me-1" aria-hidden="true"></i>{{ __('construction.included') }}</span>@endif</dd></div>
                     <div><dt>{{ __("Type de règlement") }}</dt><dd>{{ $subscription->duration_months > 0 ? 'Paiement échelonné' : 'Paiement comptant' }}</dd></div>
                     <div><dt>Mensualité</dt><dd>{{ $subscription->duration_months > 0 ? number_format((float) $subscription->monthly_amount, 2, ',', ' ').' USD' : 'Non applicable' }}</dd></div>
                     <div><dt>{{ __("Durée") }}</dt><dd>{{ $subscription->duration_months > 0 ? $subscription->duration_months.' mois' : 'Comptant' }}</dd></div>

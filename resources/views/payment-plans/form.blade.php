@@ -30,6 +30,12 @@
                         @endif
                         <x-auth-input name="name" label="Nom de la formule" :value="old('name', $paymentPlan->name)" required />
 
+                        <input type="hidden" name="includes_construction" value="0">
+                        <label class="form-toggle form-grid__wide">
+                            <input class="form-check-input" type="checkbox" name="includes_construction" value="1" @checked(old('includes_construction', $paymentPlan->includes_construction ?? false))>
+                            <span><strong>{{ __('construction.included') }}</strong><small>{{ __('construction.description') }}</small></span>
+                        </label>
+                        @error('includes_construction')<span class="form-field__error">{{ $message }}</span>@enderror
                         <label class="form-field form-grid__wide">
                             <span class="form-field__label">{{ __("Description") }}</span>
                             <textarea name="description" rows="4" class="form-control" placeholder="Précisez les conditions ou le public concerné">{{ old('description', $paymentPlan->description) }}</textarea>

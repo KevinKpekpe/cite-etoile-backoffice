@@ -173,6 +173,7 @@ class CustomerController extends Controller
                         : $startDate->toDateString(),
                     'contract_total' => $plan->total_price,
                     'monthly_amount' => $plan->monthly_amount,
+                    'includes_construction' => $plan->includes_construction,
                     'duration_months' => $plan->duration_months,
                     'commercial_status' => 'pending',
                     'created_by' => $request->user()->id,
