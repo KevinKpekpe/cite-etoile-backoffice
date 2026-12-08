@@ -55,6 +55,11 @@
                                 <span class="text-secondary small">{{ __('portal.portal_reminders_description') }}</span>
                             </div>
                         </label>
+                        <label class="form-toggle">
+                            <input type="hidden" name="construction_updates" value="0">
+                            <input type="checkbox" name="construction_updates" value="1" @checked(old('construction_updates', $notifications['construction_updates'] ?? true)) class="form-check-input">
+                            <span><strong>{{ __('construction.notification_title') }}</strong><small>{{ __('construction.preferences') }}</small></span>
+                        </label>
 
                     </div>
                 </div>

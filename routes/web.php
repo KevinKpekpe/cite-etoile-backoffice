@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use App\Http\Controllers\AvenueController;
+use App\Http\Controllers\ConstructionUpdateController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerDocumentController;
@@ -84,6 +85,11 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/account/profile', [ProfileController::class, 'update'])->name('profile.update');
 
         Route::patch('/customers/{customer}/identity-changes/{identityChangeRequest}', [IdentityChangeRequestController::class, 'update'])->middleware('can:customers.update')->whereNumber('identityChangeRequest')->name('customers.identity-changes.update');
+        Route::get('/subscriptions/{subscription}/construction', [ConstructionUpdateController::class, 'index'])->middleware('can:subscriptions.view')->name('construction.index');
+        Route::post('/subscriptions/{subscription}/construction', [ConstructionUpdateController::class, 'store'])->middleware('can:subscriptions.update')->name('construction.store');
+        Route::put('/subscriptions/{subscription}/construction/{update}', [ConstructionUpdateController::class, 'update'])->middleware('can:subscriptions.update')->whereNumber('update')->name('construction.update');
+        Route::post('/subscriptions/{subscription}/construction/{update}/publish', [ConstructionUpdateController::class, 'publish'])->middleware('can:subscriptions.update')->whereNumber('update')->name('construction.publish');
+        Route::get('/subscriptions/{subscription}/construction/{update}/photos/{photo}', [ConstructionUpdateController::class, 'photo'])->middleware('can:subscriptions.view')->whereNumber(['update', 'photo'])->name('construction.photo');
         Route::get('/customers', [CustomerController::class, 'index'])->middleware('can:customers.view')->name('customers.index');
         Route::get('/customers/trashed', [CustomerController::class, 'trashed'])->middleware('can:customers.delete')->name('customers.trashed');
         Route::get('/customers/create', [CustomerController::class, 'create'])->middleware('can:customers.create')->name('customers.create');
@@ -182,6 +188,8 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/receipts', [PortalReceiptController::class, 'index'])->name('receipts.index');
             Route::get('/receipts/{receipt}/download', [PortalReceiptController::class, 'download'])->middleware('signed')->whereNumber('receipt')->name('receipts.download');
             Route::post('/identity-changes', [App\Http\Controllers\Portal\IdentityChangeRequestController::class, 'store'])->middleware('throttle:6,1')->name('identity-changes.store');
+            Route::get('/subscriptions/{subscription}/construction', [ConstructionUpdateController::class, 'index'])->name('construction.index');
+            Route::get('/subscriptions/{subscription}/construction/{update}/photos/{photo}', [ConstructionUpdateController::class, 'photo'])->whereNumber(['update', 'photo'])->name('construction.photo');
             Route::get('/profile', [PortalProfileController::class, 'edit'])->middleware('can:profile.view')->name('profile.edit');
             Route::put('/profile', [PortalProfileController::class, 'update'])->middleware('can:profile.update')->name('profile.update');
             Route::put('/profile/password', [PortalProfileController::class, 'updatePassword'])->middleware('can:profile.update')->name('profile.password.update');

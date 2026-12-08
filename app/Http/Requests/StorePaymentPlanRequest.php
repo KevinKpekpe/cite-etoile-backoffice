@@ -28,6 +28,7 @@ class StorePaymentPlanRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'], 'total_price' => ['required', 'numeric', 'min:0'],
             'monthly_amount' => ['nullable', 'required_if:frequency,monthly', 'numeric', 'min:0'],
             'duration_months' => ['required', 'integer', 'min:0'], 'frequency' => ['required', 'in:once,monthly'],
+            'includes_construction' => ['sometimes', 'boolean'],
             'active' => ['sometimes', 'boolean'], 'valid_from' => ['nullable', 'date'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'], 'description' => ['nullable', 'string', 'max:3000'],
         ];

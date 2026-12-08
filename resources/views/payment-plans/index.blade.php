@@ -22,6 +22,7 @@
                 <article class="pricing-tier {{ $plan->active ? 'popular' : '' }}">
                     <div class="pricing-tier__topline">
                         <div class="name">{{ $plan->name }}</div>
+                        @if($plan->includes_construction)<span class="status-badge status-badge--active"><i class="bi bi-building me-1" aria-hidden="true"></i>{{ __('construction.included') }}</span>@endif
                         <span class="status status-{{ $plan->active ? 'green' : 'red' }}">{{ $plan->active ? 'Active' : 'Inactive' }}</span>
                     </div>
 

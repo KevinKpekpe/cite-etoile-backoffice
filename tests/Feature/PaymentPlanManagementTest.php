@@ -52,3 +52,16 @@ it('soft deletes a plan without deleting historical subscriptions', function () 
         ->and(PaymentPlan::withTrashed()->find($plan->id))->not->toBeNull();
     $this->assertModelExists($subscription);
 });
+
+it('saves construction inclusion without changing existing subscriptions', function () {
+    $payload = ['name' => 'Achat + construction', 'total_price' => 12000, 'duration_months' => 0, 'frequency' => 'once', 'active' => 1, 'includes_construction' => 1];
+    $this->actingAs($this->admin)->post(route('payment-plans.store'), $payload)->assertRedirect()->assertSessionHasNoErrors();
+    $plan = PaymentPlan::where('name', 'Achat + construction')->sole();
+    expect($plan->includes_construction)->toBeTrue();
+    $subscription = Subscription::factory()->for($plan, 'paymentPlan')->create(['includes_construction' => true]);
+
+    $this->put(route('payment-plans.update', $plan), [...$payload, 'includes_construction' => 0])->assertRedirect()->assertSessionHasNoErrors();
+    expect($plan->fresh()->includes_construction)->toBeFalse();
+    expect($subscription->fresh()->includes_construction)->toBeTrue();
+    $this->get(route('payment-plans.edit', $plan))->assertSee('name="includes_construction"', false);
+});

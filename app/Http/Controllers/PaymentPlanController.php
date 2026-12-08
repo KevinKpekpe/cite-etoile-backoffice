@@ -29,7 +29,7 @@ class PaymentPlanController extends Controller
             $data['code'] = $generator->generate(PaymentPlan::class, 'code', 'payment_plans', 'PLN');
         }
 
-        $paymentPlan = PaymentPlan::query()->create([...$data, 'active' => $request->boolean('active')]);
+        $paymentPlan = PaymentPlan::query()->create([...$data, 'active' => $request->boolean('active'), 'includes_construction' => $request->boolean('includes_construction')]);
         $this->audit($request, 'payment_plan.created', $paymentPlan, null, $paymentPlan->getAttributes());
 
         return redirect()->route('payment-plans.index')->with('status', __('Formule créée.'));
@@ -47,7 +47,7 @@ class PaymentPlanController extends Controller
             unset($data['code']);
         }
 
-        $attributes = [...$data, 'active' => $request->boolean('active')];
+        $attributes = [...$data, 'active' => $request->boolean('active'), 'includes_construction' => $request->boolean('includes_construction')];
         $oldValues = $paymentPlan->only(array_keys($attributes));
         $paymentPlan->update($attributes);
         $this->audit($request, 'payment_plan.updated', $paymentPlan, $oldValues, $paymentPlan->only(array_keys($attributes)));
