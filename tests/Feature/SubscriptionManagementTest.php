@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -71,3 +72,22 @@ it('does not expose backoffice subscriptions to customer accounts', function () 
 
     $this->actingAs($customerUser)->get(route('subscriptions.index'))->assertForbidden();
 });
+
+it('copies construction inclusion from the plan in both subscription creation paths', function (bool $included, string $path) {
+    Mail::fake();
+    $plan = PaymentPlan::factory()->create(['includes_construction' => $included, 'duration_months' => 0, 'frequency' => 'once', 'active' => true]);
+    $plot = Plot::factory()->create(['commercial_status' => 'available']);
+    $payload = ['plot_id' => $plot->id, 'payment_plan_id' => $plan->id, 'subscription_date' => now()->toDateString(), 'start_date' => now()->toDateString(), 'includes_construction' => ! $included];
+    if ($path === 'subscriptions.store') {
+        $payload += ['customer_id' => Customer::factory()->create()->id, 'development_payment_mode' => 'monthly'];
+    } else {
+        $payload += ['first_name' => 'Client', 'last_name' => 'Construction', 'phone' => '123456789', 'status' => 'active'];
+    }
+
+    $this->actingAs($this->commercial)->post(route($path), $payload)->assertRedirect()->assertSessionHasNoErrors();
+
+    $subscription = Subscription::where('plot_id', $plot->id)->sole();
+    expect($subscription->includes_construction)->toBe($included);
+    $plan->update(['includes_construction' => ! $included]);
+    expect($subscription->fresh()->includes_construction)->toBe($included);
+})->with([true, false])->with(['subscriptions.store', 'customers.store']);
