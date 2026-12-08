@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'back' => 'Back',
     'success' => 'Success',
     'attention' => 'Attention',
     'error' => 'Error',
