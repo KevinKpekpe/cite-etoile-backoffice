@@ -124,3 +124,22 @@ it('uses publication order rather than draft creation order for client progress'
     $this->actingAs($client)->get(route('portal.construction.index', $subscription))
         ->assertOk()->assertViewHas('current', fn ($current) => $current->id === $olderDraft->id);
 });
+
+it('rejects inconsistent status and progress when drafting and publishing', function (string $status, int $progress) {
+    $entry = ConstructionUpdate::factory()->create(['status' => $status, 'progress' => $progress]);
+    $payload = [...$entry->only(['title', 'description', 'status', 'progress']), 'work_date' => now()->toDateString()];
+    $this->actingAs(constructionUser('admin'))->post(route('construction.store', $entry->subscription), $payload)
+        ->assertSessionHasErrors('progress');
+    $this->post(route('construction.publish', [$entry->subscription, $entry]))->assertSessionHasErrors('progress');
+    expect($entry->fresh()->published_at)->toBeNull();
+    $this->assertDatabaseCount('construction_updates', 1);
+})->with([['completed', 70], ['delivered', 90], ['not_started', 20]]);
+
+it('accepts an estimated delivery date without a start date', function () {
+    $subscription = Subscription::factory()->create(['includes_construction' => true]);
+    $this->actingAs(constructionUser('admin'))->post(route('construction.store', $subscription), [
+        'title' => 'Préparation', 'description' => 'Préparation du chantier.', 'status' => 'not_started', 'progress' => 0,
+        'work_date' => now()->toDateString(), 'started_at' => null, 'estimated_delivery_at' => now()->addMonths(6)->toDateString(),
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    expect($subscription->constructionUpdates()->sole()->estimated_delivery_at->toDateString())->toBe(now()->addMonths(6)->toDateString());
+});

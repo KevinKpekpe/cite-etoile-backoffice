@@ -34,6 +34,7 @@
                 </section>
             @endcan
         @endif
+        @error('progress')<p class="form-field__error">{{ $message }}</p>@enderror
         @error('publication')<p class="form-field__error">{{ $message }}</p>@enderror
         @forelse($updates as $update)
             <article class="resource-table">

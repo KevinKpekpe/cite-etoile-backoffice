@@ -74,6 +74,7 @@ class ConstructionUpdateController extends Controller
             if ($entry->published_at !== null) {
                 return;
             }
+            validator(['progress' => $entry->progress], ['progress' => StoreConstructionUpdateRequest::progressRules($entry->status)], ['progress.in' => __('construction.status_progress_mismatch')])->validate();
             $current = $subscription->constructionUpdates()->whereNotNull('published_at')->orderByDesc('publication_order')->orderByDesc('id')->first();
             if ($current && $entry->progress < $current->progress && blank($entry->regression_reason)) {
                 throw ValidationException::withMessages(['publication' => __('construction.regression_required')]);

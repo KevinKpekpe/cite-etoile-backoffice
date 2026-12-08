@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'status_progress_mismatch' => 'Un chantier à démarrer doit être à 0 %. Un chantier terminé ou livré doit être à 100 %.',
     'edit_draft' => 'Modifier le brouillon',
     'title' => 'Suivi de construction',
     'notification_title' => 'Actualité de votre chantier',

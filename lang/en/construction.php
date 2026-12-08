@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'status_progress_mismatch' => 'A project that has not started must be at 0%. A completed or delivered project must be at 100%.',
     'edit_draft' => 'Edit draft',
     'title' => 'Construction tracking',
     'notification_title' => 'Construction update',
