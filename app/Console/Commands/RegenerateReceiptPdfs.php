@@ -27,7 +27,7 @@ class RegenerateReceiptPdfs extends Command
         ]);
 
         if ($this->option('ids')) {
-            $ids = collect(explode(',', $this->option('ids')))->map('trim')->filter()->all();
+            $ids = collect(explode(',', $this->option('ids')))->map(fn (string $id): string => trim($id))->filter()->all();
             $query->whereIn('id', $ids);
         }
 

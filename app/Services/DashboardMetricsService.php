@@ -49,7 +49,7 @@ class DashboardMetricsService
         ];
     }
 
-    /** @return Collection<int, object{label: string, current: float, previous: float}> */
+    /** @return Collection<int, object{label: string, current: float, previous: float}&\stdClass> */
     private function paymentChart(string $period, CarbonImmutable $now): Collection
     {
         [$from, $to, $previousFrom, $format, $slots] = match ($period) {

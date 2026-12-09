@@ -188,7 +188,7 @@ class UserController extends Controller
      */
     public function destroy(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->id === $request->user()?->id, 403, 'Vous ne pouvez pas vous supprimer vous-même.');
+        abort_if($user->id === $request->user()->id, 403, 'Vous ne pouvez pas vous supprimer vous-même.');
         abort_if($user->hasRole('super_admin') && ! $request->user()?->hasRole('super_admin'), 403);
 
         DB::transaction(function () use ($request, $user): void {
@@ -221,7 +221,7 @@ class UserController extends Controller
     public function forceDelete(Request $request, User $user): RedirectResponse
     {
         abort_if(! $request->user()?->hasRole('super_admin'), 403);
-        abort_if($user->id === $request->user()?->id, 403, 'Vous ne pouvez pas vous supprimer définitivement.');
+        abort_if($user->id === $request->user()->id, 403, 'Vous ne pouvez pas vous supprimer définitivement.');
 
         DB::transaction(function () use ($request, $user): void {
             $this->audit($request, 'user.force_deleted', $user, $user->only(['first_name', 'last_name', 'email']), null);

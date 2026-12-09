@@ -8,7 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property string $fee_type
+ * @property Carbon $due_date
+ */
 #[Fillable(['subscription_id', 'fee_type', 'fee_label', 'installment_number', 'due_date', 'amount_due', 'amount_paid', 'paid_at', 'realized_at', 'status'])]
 class AncillaryFee extends Model
 {

@@ -28,6 +28,9 @@ class AncillaryFeeService
 
             foreach (['cadastral_number', 'occupancy_certificate', 'registration_certificate'] as $typeCode) {
                 $type = AncillaryFeeType::query()->where('code', $typeCode)->firstOrFail();
+                if ($type->default_amount === null) {
+                    throw new LogicException('Le montant du frais cadastral doit être configuré.');
+                }
                 $this->createFeeOnce($subscription, $type, 1, $cadastralDueDate, $type->default_amount);
             }
 

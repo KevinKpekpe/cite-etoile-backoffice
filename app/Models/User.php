@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 
 /**
- * @property array{payment_reminders?: bool}|null $portal_notifications
+ * @property array{payment_reminders?: bool, construction_updates?: bool}|null $portal_notifications
  * @property string|null $locale
  * @property string|null $two_factor_secret
  * @property array<int, string>|null $two_factor_recovery_codes

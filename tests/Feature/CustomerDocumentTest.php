@@ -49,3 +49,13 @@ it('prevents downloading a document through another customer route', function ()
 
     $this->actingAs($this->agent)->get(route('customers.documents.download', [$otherCustomer, $document]))->assertNotFound();
 });
+
+it('downloads an existing customer document and returns 404 when its file is missing', function () {
+    $document = CustomerDocument::factory()->create(['file_path' => 'customers/download.pdf', 'name' => 'identite.pdf']);
+    Storage::disk('local')->put($document->file_path, '%PDF test');
+    $url = route('customers.documents.download', [$document->customer, $document]);
+
+    $this->actingAs($this->agent)->get($url)->assertDownload('identite.pdf');
+    Storage::disk('local')->delete($document->file_path);
+    $this->get($url)->assertNotFound();
+});

@@ -20,7 +20,7 @@ class UpdateUserRequest extends FormRequest
         $subject = $this->route('user');
 
         // Non-super_admin cannot edit a super_admin account.
-        if ($subject->hasRole('super_admin') && ! $this->user()?->hasRole('super_admin')) {
+        if ($subject->hasRole('super_admin') && ! $this->user()->hasRole('super_admin')) {
             return false;
         }
 
@@ -44,7 +44,7 @@ class UpdateUserRequest extends FormRequest
                 'required', 'integer', 'exists:roles,id',
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     $role = Role::query()->find((int) $value);
-                    if ($role?->name === 'super_admin' && ! $this->user()?->hasRole('super_admin')) {
+                    if ($role?->name === 'super_admin' && ! $this->user()->hasRole('super_admin')) {
                         $fail('Vous n\'êtes pas autorisé à attribuer le rôle super_admin.');
                     }
                 },

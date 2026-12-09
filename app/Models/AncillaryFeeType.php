@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property string|null $default_amount
+ */
 #[Fillable(['code', 'name', 'default_amount', 'pricing_options', 'is_system'])]
 class AncillaryFeeType extends Model
 {
