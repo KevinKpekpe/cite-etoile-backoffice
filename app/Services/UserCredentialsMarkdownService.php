@@ -11,7 +11,7 @@ class UserCredentialsMarkdownService
      */
     public function generate(User $user, string $temporaryPassword, ?string $roleLabel = null): string
     {
-        $roleName = $roleLabel ?? ($user->roles->first()?->name ?? 'customer');
+        $roleName = $roleLabel ?? ($user->roles->first()->name ?? 'customer');
         $loginUrl = url('/login');
         $dateStr = now()->format('d/m/Y à H:i');
 

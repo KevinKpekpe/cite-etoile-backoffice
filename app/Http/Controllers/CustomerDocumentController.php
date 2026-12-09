@@ -39,7 +39,7 @@ class CustomerDocumentController extends Controller
     public function download(Request $request, Customer $customer, CustomerDocument $document): StreamedResponse
     {
         abort_unless($request->user()?->can('documents.download'), 403);
-        abort_unless($document->customer_id === $customer->id, 404);
+        abort_unless($document->customer_id === $customer->id && Storage::disk('local')->exists($document->file_path), 404);
 
         return Storage::disk('local')->download($document->file_path, $document->name);
     }

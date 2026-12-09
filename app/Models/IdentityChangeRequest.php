@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property array<string, string|null> $original_values
+ * @property array<string, string|null> $proposed_values
+ */
 #[Fillable(['customer_id', 'requested_by', 'original_values', 'proposed_values', 'reason', 'status', 'reviewed_by', 'reviewed_at', 'review_note'])]
 class IdentityChangeRequest extends Model
 {

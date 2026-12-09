@@ -48,7 +48,7 @@ class PaymentController extends Controller
         return view('payments.index', compact('subscriptions', 'recentPayments', 'search', 'overdueCount', 'overdueTotal'));
     }
 
-    public function create(Subscription $subscription, SettingService $settings): View
+    public function create(Subscription $subscription, SettingService $settings): View|RedirectResponse
     {
         $subscription->load(['customer', 'plot.avenue.neighborhood', 'paymentPlan', 'installments' => fn ($query) => $query->orderBy('due_date')]);
 
