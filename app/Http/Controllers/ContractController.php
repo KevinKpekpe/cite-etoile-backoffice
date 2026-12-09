@@ -41,7 +41,7 @@ class ContractController extends Controller
     public function download(Request $request, Subscription $subscription, Contract $contract): StreamedResponse
     {
         abort_unless($request->user()?->can('documents.download'), 403);
-        abort_unless($contract->subscription_id === $subscription->id && $contract->document_path !== null, 404);
+        abort_unless($contract->subscription_id === $subscription->id && $contract->document_path !== null && Storage::disk('local')->exists($contract->document_path), 404);
 
         return Storage::disk('local')->download($contract->document_path, $contract->contract_number.'.pdf');
     }

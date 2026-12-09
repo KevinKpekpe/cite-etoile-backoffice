@@ -51,3 +51,20 @@ it('rejects non PDF contract documents', function () {
 
     $this->actingAs($admin)->post(route('subscriptions.contract.store', Subscription::factory()->create()), ['status' => 'draft', 'document' => UploadedFile::fake()->create('contrat.exe', 10, 'application/octet-stream')])->assertSessionHasErrors('document');
 });
+
+it('downloads the contract only for its subscription and returns 404 for a missing file', function () {
+    Storage::fake('local');
+    $this->seed([RoleSeeder::class, PermissionSeeder::class]);
+    $admin = User::factory()->create();
+    $admin->roles()->attach(Role::where('name', 'admin')->firstOrFail());
+    $contract = Contract::factory()->create(['document_path' => 'contracts/test.pdf']);
+    Storage::disk('local')->put($contract->document_path, '%PDF test');
+    $url = route('subscriptions.contract.download', [$contract->subscription, $contract]);
+
+    $this->get($url)->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+    $this->actingAs($admin)->get($url)->assertDownload($contract->contract_number.'.pdf');
+    $this->get(route('subscriptions.contract.download', [Subscription::factory()->create(), $contract]))->assertNotFound();
+    Storage::disk('local')->delete($contract->document_path);
+    $this->get($url)->assertNotFound();
+});

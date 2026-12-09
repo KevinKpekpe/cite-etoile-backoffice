@@ -45,7 +45,7 @@ class UserCredentialsMail extends Mailable
                 'user' => $this->user,
                 'temporaryPassword' => $this->temporaryPassword,
                 'markdownContent' => $this->markdownContent,
-                'roleName' => $this->roleName ?? ($this->user->roles->first()?->name ?? 'customer'),
+                'roleName' => $this->roleName ?? ($this->user->roles->first()->name ?? 'customer'),
                 'loginUrl' => url('/login'),
             ],
         );
