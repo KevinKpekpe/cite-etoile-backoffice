@@ -2,8 +2,11 @@
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+
+uses(RefreshDatabase::class);
 
 test('reset link screen can be rendered', function () {
     $response = $this->get('/forgot-password');
