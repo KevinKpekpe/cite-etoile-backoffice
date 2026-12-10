@@ -1,6 +1,11 @@
 name: Continuous Deployment
 
 on:
+  workflow_run:
+    workflows: ["Continuous Integration"]
+    types: [completed]
+    branches: [main]
+
   workflow_dispatch:
     inputs:
       ci_run_id:
@@ -28,14 +33,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       vars.AUTO_DEPLOY_ENABLED == 'true')
 
     steps:
       - name: Validate CI run
         id: ci
         env:
           GH_TOKEN: ${{ github.token }}
-          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          CI_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.ci_run_id }}
         run: |
           set -euo pipefail
 
@@ -72,6 +85,7 @@ jobs:
             exit 1
           fi
 
+          echo "ci_run_id=$CI_RUN_ID" >> "$GITHUB_OUTPUT"
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
           echo "[OK] Validated commit: $COMMIT"
 
@@ -80,7 +94,7 @@ jobs:
         with:
           name: frontend-build
           path: frontend-build
-          run-id: ${{ inputs.ci_run_id }}
+          run-id: ${{ steps.ci.outputs.ci_run_id }}
           github-token: ${{ github.token }}
 
       - name: Validate frontend artifact
@@ -235,7 +249,7 @@ jobs:
           echo "[OK] Remote manifest integrity validated"
 
       - name: Dry Run result
-        if: ${{ inputs.dry_run }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           echo "[SUCCESS] Dry Run completed"
           echo "[INFO] Production code was not modified"
@@ -255,7 +269,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Execute production deployment
-        if: ${{ !inputs.dry_run }}
+        if: >-
+          github.event_name == 'workflow_run' ||
+          (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
