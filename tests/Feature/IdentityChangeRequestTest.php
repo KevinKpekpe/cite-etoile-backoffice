@@ -121,7 +121,10 @@ it('protects submission from guests and disabled profile editing and validates i
     $user = identityUser('customer');
     Customer::factory()->for($user)->create();
     $this->actingAs($user)->post(route('portal.identity-changes.store'), [])->assertSessionHasErrors(['first_name', 'last_name', 'reason']);
-    Setting::where('setting_group', 'portal')->where('setting_key', 'allow_profile_edit')->update(['value' => 'false']);
+    Setting::query()->updateOrCreate(
+        ['setting_group' => 'portal', 'setting_key' => 'allow_profile_edit'],
+        ['value' => 'false', 'value_type' => 'boolean', 'is_public' => false],
+    );
     $this->post(route('portal.identity-changes.store'), [])->assertForbidden();
     $this->assertDatabaseCount('identity_change_requests', 0);
 });

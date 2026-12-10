@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Setting;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class SettingSeeder extends Seeder
 {
@@ -38,8 +38,11 @@ class SettingSeeder extends Seeder
             ['setting_group' => 'portal', 'setting_key' => 'show_payment_history', 'value' => 'true', 'value_type' => 'boolean', 'is_public' => false],
         ];
 
-        DB::table('settings')->upsert($settings, ['setting_group', 'setting_key'], [
-            'value', 'value_type', 'is_public',
-        ]);
+        foreach ($settings as $setting) {
+            Setting::query()->firstOrCreate([
+                'setting_group' => $setting['setting_group'],
+                'setting_key' => $setting['setting_key'],
+            ], $setting);
+        }
     }
 }
