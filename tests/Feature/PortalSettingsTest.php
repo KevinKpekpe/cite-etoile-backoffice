@@ -60,7 +60,10 @@ it('protects settings from guests and accounts without portal permission', funct
 
 it('hides and forbids payment history when the administrator disables it', function () {
     $user = settingsCustomer();
-    Setting::query()->where('setting_group', 'portal')->where('setting_key', 'show_payment_history')->update(['value' => 'false']);
+    Setting::query()->updateOrCreate(
+        ['setting_group' => 'portal', 'setting_key' => 'show_payment_history'],
+        ['value' => 'false', 'value_type' => 'boolean', 'is_public' => false],
+    );
 
     $this->actingAs($user)->get(route('portal.payments.index'))->assertForbidden();
     $this->get(route('portal.settings.index'))
@@ -70,7 +73,10 @@ it('hides and forbids payment history when the administrator disables it', funct
 
 it('blocks profile edits while preserving password changes when profile editing is disabled', function () {
     $user = settingsCustomer();
-    Setting::query()->where('setting_group', 'portal')->where('setting_key', 'allow_profile_edit')->update(['value' => '0']);
+    Setting::query()->updateOrCreate(
+        ['setting_group' => 'portal', 'setting_key' => 'allow_profile_edit'],
+        ['value' => '0', 'value_type' => 'boolean', 'is_public' => false],
+    );
     $name = $user->customer->first_name;
 
     $this->actingAs($user)->put(route('portal.profile.update'), [

@@ -17,12 +17,10 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             PermissionSeeder::class,
+            AdminUserSeeder::class,
             PaymentPlanSeeder::class,
+            GeographySeeder::class,
             SettingSeeder::class,
         ]);
-
-        if (! app()->isProduction()) {
-            $this->call([DemoDataSeeder::class, AncillaryFeeSeeder::class]);
-        }
     }
 }
