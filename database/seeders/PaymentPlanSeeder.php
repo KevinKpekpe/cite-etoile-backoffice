@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\PaymentPlan;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class PaymentPlanSeeder extends Seeder
 {
@@ -20,8 +20,8 @@ class PaymentPlanSeeder extends Seeder
             ['code' => 'CREDIT_10Y', 'name' => 'Crédit 10 ans', 'total_price' => '9000.00', 'monthly_amount' => '75.00', 'duration_months' => 120, 'frequency' => 'monthly', 'active' => true],
         ];
 
-        DB::table('payment_plans')->upsert($plans, ['code'], [
-            'name', 'total_price', 'monthly_amount', 'duration_months', 'frequency', 'active',
-        ]);
+        foreach ($plans as $plan) {
+            PaymentPlan::withTrashed()->firstOrCreate(['code' => $plan['code']], $plan);
+        }
     }
 }
