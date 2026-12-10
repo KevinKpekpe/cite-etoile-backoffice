@@ -1,0 +1,151 @@
+
+name: Continuous Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: "ID du workflow CI réussi"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Hostinger
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Validate CI run
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+        run: |
+          set -euo pipefail
+
+          [[ "$CI_RUN_ID" =~ ^[0-9]+$ ]]
+
+          RUN=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${CI_RUN_ID}")
+
+          echo "$RUN" | jq -e \
+            --arg repo "$GITHUB_REPOSITORY" '
+            .name == "Continuous Integration" and
+            .head_branch == "main" and
+            .head_repository.full_name == $repo and
+            .path == ".github/workflows/ci.yml" and
+            .status == "completed" and
+            .conclusion == "success" and
+            (.event == "push" or .event == "workflow_dispatch")
+          ' > /dev/null
+
+          COMMIT=$(echo "$RUN" | jq -r '.head_sha')
+
+          [[ "$COMMIT" =~ ^[a-f0-9]{40}$ ]]
+
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+
+      - name: Download validated frontend build
+        uses: actions/download-artifact@v7
+        with:
+          name: frontend-build
+          path: frontend-build
+          run-id: ${{ inputs.ci_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Validate frontend artifact
+        run: |
+          test -s frontend-build/manifest.json
+          ls -lah frontend-build/
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" \
+            > ~/.ssh/deploy_key
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" \
+            > ~/.ssh/known_hosts
+
+          chmod 600 ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Test SSH connection
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+        run: |
+          ssh \
+            -i ~/.ssh/deploy_key \
+            -p "$SSH_PORT" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 \
+            "$SSH_USERNAME@$SSH_HOST" \
+            'echo "[OK] SSH connection established"'
+
+      - name: Upload frontend assets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          COMMIT: ${{ steps.ci.outputs.commit }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_DIR="deployments/backoffice/artifacts/${COMMIT}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          ssh \
+            -i ~/.ssh/deploy_key \
+            -p "$SSH_PORT" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USERNAME@$SSH_HOST" \
+            "mkdir -p -m 700 '$REMOTE_DIR'"
+
+          rsync -az --delete \
+            -e "ssh -i $HOME/.ssh/deploy_key -p $SSH_PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            frontend-build/ \
+            "$SSH_USERNAME@$SSH_HOST:$REMOTE_DIR/"
+
+      - name: Execute production deployment
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          COMMIT: ${{ steps.ci.outputs.commit }}
+        run: |
+          REMOTE_DIR="deployments/backoffice/artifacts/${COMMIT}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          ssh \
+            -i ~/.ssh/deploy_key \
+            -p "$SSH_PORT" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USERNAME@$SSH_HOST" \
+            "bash ~/deployments/backoffice/scripts/deploy.sh '$COMMIT' ~/$REMOTE_DIR"
+
+      - name: Cleanup SSH credentials
+        if: always()
+        run: |
+          rm -f ~/.ssh/deploy_key
+          rm -f ~/.ssh/known_hosts
