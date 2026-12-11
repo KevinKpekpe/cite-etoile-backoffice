@@ -23,16 +23,14 @@ test('parcel plan places each numbered plot on the avenue of its block', functio
         ->and(plotLocation('PLT-0133'))->toBe(['133', 'AV-ETO', 'Q-BLOC-2'])
         ->and(plotLocation('PLT-0264'))->toBe(['264', 'AV-NEP', 'Q-BLOC-2']);
 
-    $this->assertDatabaseHas('avenues', ['code' => 'AV-SOL', 'name' => 'Avenue Soleil']);
-    $this->assertDatabaseHas('avenues', ['code' => 'AV-LUM', 'name' => 'Avenue Lumière']);
-    $this->assertDatabaseHas('avenues', ['code' => 'AV-URA', 'name' => 'Avenue Uranus']);
     $this->assertDatabaseHas('avenues', ['code' => 'AV-NEP', 'name' => 'Avenue Neptune']);
+    $this->assertDatabaseMissing('avenues', ['code' => 'AV-SOL']);
+    $this->assertDatabaseMissing('avenues', ['code' => 'AV-LUM']);
+    $this->assertDatabaseMissing('avenues', ['code' => 'AV-URA']);
     $this->assertDatabaseHas('payment_plans', ['code' => 'CASH', 'includes_construction' => false]);
     $this->assertDatabaseHas('payment_plans', ['code' => 'CONSTRUCTION_10Y_C', 'includes_construction' => true]);
 
-    $boundaryIds = DB::table('avenues')->whereIn('code', ['AV-SOL', 'AV-LUM', 'AV-URA'])->pluck('id');
-    expect(DB::table('plots')->whereIn('avenue_id', $boundaryIds)->count())->toBe(0)
-        ->and(DB::table('payment_plans')->where('includes_construction', true)->count())->toBe(5);
+    expect(DB::table('payment_plans')->where('includes_construction', true)->count())->toBe(5);
 });
 
 /**
@@ -60,7 +58,7 @@ test('production seed initializes reference data without demo transactions', fun
         ])
         ->and(DB::table('payment_plans')->count())->toBe(10)
         ->and(DB::table('neighborhoods')->count())->toBe(2)
-        ->and(DB::table('avenues')->count())->toBe(15)
+        ->and(DB::table('avenues')->count())->toBe(12)
         ->and(DB::table('plots')->count())->toBe(264)
         ->and(DB::table('customers')->count())->toBe(0)
         ->and(DB::table('subscriptions')->count())->toBe(0)
@@ -73,7 +71,7 @@ test('reseeding preserves configured values and works without bootstrap password
     $admin->update(['password' => 'My-new-admin-password!', 'first_name' => 'Changed']);
     DB::table('payment_plans')->where('code', 'CASH')->update(['total_price' => '12345.00']);
     DB::table('settings')->where('setting_group', 'company')->where('setting_key', 'name')->update(['value' => 'My Company']);
-    DB::table('avenues')->where('code', 'AV-SOL')->update(['name' => 'My Avenue']);
+    DB::table('avenues')->where('code', 'AV-NEP')->update(['name' => 'My Avenue']);
     DB::table('neighborhoods')->where('code', 'Q-BLOC-1')->update(['name' => 'My Neighborhood']);
     config(['seed.superadmin.password' => null, 'seed.admin.password' => null]);
     $this->app->instance('env', 'production');
@@ -83,7 +81,7 @@ test('reseeding preserves configured values and works without bootstrap password
     expect($admin->fresh()->first_name)->toBe('Changed');
     $this->assertDatabaseHas('settings', ['setting_group' => 'company', 'setting_key' => 'name', 'value' => 'My Company']);
     $this->assertDatabaseHas('payment_plans', ['code' => 'CASH', 'total_price' => '12345.00']);
-    $this->assertDatabaseHas('avenues', ['code' => 'AV-SOL', 'name' => 'My Avenue']);
+    $this->assertDatabaseHas('avenues', ['code' => 'AV-NEP', 'name' => 'My Avenue']);
     $this->assertDatabaseHas('neighborhoods', ['code' => 'Q-BLOC-1', 'name' => 'My Neighborhood']);
 });
 
