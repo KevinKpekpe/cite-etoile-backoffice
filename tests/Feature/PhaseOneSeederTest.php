@@ -12,6 +12,30 @@ beforeEach(function () {
     config(['seed.superadmin.password' => 'Strong-super-secret-123!', 'seed.admin.password' => 'Strong-admin-secret-456!']);
 });
 
+test('parcel plan places each numbered plot on the avenue of its block', function () {
+    $this->app->make(DatabaseSeeder::class)->run();
+
+    $this->assertDatabaseHas('neighborhoods', ['code' => 'Q-BLOC-1', 'name' => 'Grand Bloc 1']);
+    $this->assertDatabaseHas('neighborhoods', ['code' => 'Q-BLOC-2', 'name' => 'Grand Bloc 2']);
+
+    expect(plotLocation('PLT-0001'))->toBe(['1', 'AV-ETO', 'Q-BLOC-1'])
+        ->and(plotLocation('PLT-0132'))->toBe(['132', 'AV-JUP-S', 'Q-BLOC-1'])
+        ->and(plotLocation('PLT-0133'))->toBe(['133', 'AV-ETO', 'Q-BLOC-2'])
+        ->and(plotLocation('PLT-0264'))->toBe(['264', 'AV-JUP-S', 'Q-BLOC-2']);
+});
+
+/**
+ * @return array{0: string, 1: string, 2: string}
+ */
+function plotLocation(string $reference): array
+{
+    $plot = DB::table('plots')->where('reference', $reference)->first();
+    $avenue = DB::table('avenues')->where('id', $plot->avenue_id)->first();
+    $neighborhood = DB::table('neighborhoods')->where('id', $avenue->neighborhood_id)->first();
+
+    return [$plot->plot_number, $avenue->code, $neighborhood->code];
+}
+
 test('production seed initializes reference data without demo transactions', function () {
     $this->app->instance('env', 'production');
     $this->app->make(DatabaseSeeder::class)->run();
@@ -23,10 +47,10 @@ test('production seed initializes reference data without demo transactions', fun
             'admin@cite-etoile.cd',
             'superadmin@cite-etoile.cd',
         ])
-        ->and(DB::table('payment_plans')->count())->toBe(5)
-        ->and(DB::table('neighborhoods')->count())->toBe(3)
-        ->and(DB::table('avenues')->count())->toBe(5)
-        ->and(DB::table('plots')->count())->toBe(0)
+        ->and(DB::table('payment_plans')->count())->toBe(10)
+        ->and(DB::table('neighborhoods')->count())->toBe(2)
+        ->and(DB::table('avenues')->count())->toBe(15)
+        ->and(DB::table('plots')->count())->toBe(264)
         ->and(DB::table('customers')->count())->toBe(0)
         ->and(DB::table('subscriptions')->count())->toBe(0)
         ->and(DB::table('settings')->count())->toBeGreaterThan(0);
@@ -39,7 +63,7 @@ test('reseeding preserves configured values and works without bootstrap password
     DB::table('payment_plans')->where('code', 'CASH')->update(['total_price' => '12345.00']);
     DB::table('settings')->where('setting_group', 'company')->where('setting_key', 'name')->update(['value' => 'My Company']);
     DB::table('avenues')->where('code', 'AV-SOL')->update(['name' => 'My Avenue']);
-    DB::table('neighborhoods')->where('code', 'Q-ASTRES')->update(['name' => 'My Neighborhood']);
+    DB::table('neighborhoods')->where('code', 'Q-BLOC-1')->update(['name' => 'My Neighborhood']);
     config(['seed.superadmin.password' => null, 'seed.admin.password' => null]);
     $this->app->instance('env', 'production');
     $this->app->make(DatabaseSeeder::class)->run();
@@ -49,7 +73,7 @@ test('reseeding preserves configured values and works without bootstrap password
     $this->assertDatabaseHas('settings', ['setting_group' => 'company', 'setting_key' => 'name', 'value' => 'My Company']);
     $this->assertDatabaseHas('payment_plans', ['code' => 'CASH', 'total_price' => '12345.00']);
     $this->assertDatabaseHas('avenues', ['code' => 'AV-SOL', 'name' => 'My Avenue']);
-    $this->assertDatabaseHas('neighborhoods', ['code' => 'Q-ASTRES', 'name' => 'My Neighborhood']);
+    $this->assertDatabaseHas('neighborhoods', ['code' => 'Q-BLOC-1', 'name' => 'My Neighborhood']);
 });
 
 test('missing administrator password prevents partial account creation in production', function () {

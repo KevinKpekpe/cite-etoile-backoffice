@@ -4,51 +4,77 @@ namespace Database\Seeders;
 
 use App\Models\Avenue;
 use App\Models\Neighborhood;
+use App\Models\Plot;
 use Illuminate\Database\Seeder;
 
 class GeographySeeder extends Seeder
 {
     public function run(): void
     {
-        $qAstres = Neighborhood::query()->firstOrCreate(
-            ['code' => 'Q-ASTRES'],
-            ['name' => 'Quartier Les Astres', 'description' => 'Quartier résidentiel principal de la Cité Étoile du Monde', 'status' => 'active']
-        );
+        $bloc1 = $this->neighborhood('Q-BLOC-1', 'Grand Bloc 1', 'Parcelles 1 à 132 du plan de morcellement');
+        $bloc2 = $this->neighborhood('Q-BLOC-2', 'Grand Bloc 2', 'Parcelles 133 à 264 du plan de morcellement');
 
-        $qGalaxies = Neighborhood::query()->firstOrCreate(
-            ['code' => 'Q-GALAXIES'],
-            ['name' => 'Quartier Les Galaxies', 'description' => 'Zone résidentielle haute standing', 'status' => 'commercializable']
-        );
+        $this->avenue($bloc1, 'AV-SOL', 'Avenue Soleil', 'Voie latérale ouest du Grand Bloc 1');
+        $etoile1 = $this->avenue($bloc1, 'AV-ETO', 'Avenue Étoile', 'Avenue du plan de morcellement');
+        $lune1 = $this->avenue($bloc1, 'AV-LUN', 'Avenue Lune', 'Avenue du plan de morcellement');
+        $mars1 = $this->avenue($bloc1, 'AV-MAR', 'Avenue Mars', 'Avenue du plan de morcellement');
+        $jupiter1 = $this->avenue($bloc1, 'AV-JUP', 'Avenue Jupiter', 'Avenue du plan de morcellement');
+        $mercure1 = $this->avenue($bloc1, 'AV-MER', 'Avenue Mercure', 'Avenue du plan de morcellement');
+        $jupiterSud1 = $this->avenue($bloc1, 'AV-JUP-S', 'Avenue Jupiter Sud', 'Seconde avenue Jupiter, en bas du Grand Bloc 1');
+        $this->avenue($bloc1, 'AV-LUM', 'Avenue Lumière', 'Voie séparative entre les deux grands blocs');
 
-        $qOrion = Neighborhood::query()->firstOrCreate(
-            ['code' => 'Q-ORION'],
-            ['name' => 'Quartier Orion', 'description' => 'Extension Est du projet immobilier', 'status' => 'active']
-        );
+        $etoile2 = $this->avenue($bloc2, 'AV-ETO', 'Avenue Étoile', 'Avenue du plan de morcellement');
+        $lune2 = $this->avenue($bloc2, 'AV-LUN', 'Avenue Lune', 'Avenue du plan de morcellement');
+        $mars2 = $this->avenue($bloc2, 'AV-MAR', 'Avenue Mars', 'Avenue du plan de morcellement');
+        $jupiter2 = $this->avenue($bloc2, 'AV-JUP', 'Avenue Jupiter', 'Avenue du plan de morcellement');
+        $mercure2 = $this->avenue($bloc2, 'AV-MER', 'Avenue Mercure', 'Avenue du plan de morcellement');
+        $jupiterSud2 = $this->avenue($bloc2, 'AV-JUP-S', 'Avenue Jupiter Sud', 'Seconde avenue Jupiter, en bas du Grand Bloc 2');
+        $this->avenue($bloc2, 'AV-URA', 'Avenue Uranus', 'Voie latérale est du Grand Bloc 2');
 
-        $avSoleil = Avenue::query()->firstOrCreate(
-            ['neighborhood_id' => $qAstres->id, 'code' => 'AV-SOL'],
-            ['name' => 'Avenue Soleil', 'description' => 'Avenue principale bordée d\'arbres', 'status' => 'active']
-        );
+        $this->seedPlots($etoile1, 1, 24);
+        $this->seedPlots($lune1, 25, 48);
+        $this->seedPlots($mars1, 49, 72);
+        $this->seedPlots($jupiter1, 73, 96);
+        $this->seedPlots($mercure1, 97, 120);
+        $this->seedPlots($jupiterSud1, 121, 132);
 
-        $avLune = Avenue::query()->firstOrCreate(
-            ['neighborhood_id' => $qAstres->id, 'code' => 'AV-LUN'],
-            ['name' => 'Avenue Lune', 'description' => 'Avenue parallèle de desserte', 'status' => 'active']
-        );
+        $this->seedPlots($etoile2, 133, 156);
+        $this->seedPlots($lune2, 157, 180);
+        $this->seedPlots($mars2, 181, 204);
+        $this->seedPlots($jupiter2, 205, 228);
+        $this->seedPlots($mercure2, 229, 252);
+        $this->seedPlots($jupiterSud2, 253, 264);
+    }
 
-        $avEtoile = Avenue::query()->firstOrCreate(
-            ['neighborhood_id' => $qGalaxies->id, 'code' => 'AV-ETO'],
-            ['name' => 'Avenue Étoile', 'description' => 'Avenue centrale du quartier Les Galaxies', 'status' => 'active']
+    private function neighborhood(string $code, string $name, string $description): Neighborhood
+    {
+        return Neighborhood::query()->firstOrCreate(
+            ['code' => $code],
+            ['name' => $name, 'description' => $description, 'status' => 'active'],
         );
+    }
 
-        $avTerre = Avenue::query()->firstOrCreate(
-            ['neighborhood_id' => $qGalaxies->id, 'code' => 'AV-TER'],
-            ['name' => 'Avenue Terre', 'description' => 'Avenue calme à usage résidentiel exclusif', 'status' => 'active']
+    private function avenue(Neighborhood $neighborhood, string $code, string $name, string $description): Avenue
+    {
+        return Avenue::query()->firstOrCreate(
+            ['neighborhood_id' => $neighborhood->id, 'code' => $code],
+            ['name' => $name, 'description' => $description, 'status' => 'active'],
         );
+    }
 
-        $avJupiter = Avenue::query()->firstOrCreate(
-            ['neighborhood_id' => $qOrion->id, 'code' => 'AV-JUP'],
-            ['name' => 'Avenue Jupiter', 'description' => 'Avenue pavée du quartier Orion', 'status' => 'active']
-        );
-
+    private function seedPlots(Avenue $avenue, int $from, int $to): void
+    {
+        for ($number = $from; $number <= $to; $number++) {
+            Plot::query()->firstOrCreate(
+                ['reference' => sprintf('PLT-%04d', $number)],
+                [
+                    'plot_number' => (string) $number,
+                    'avenue_id' => $avenue->id,
+                    'commercial_status' => 'available',
+                    'financial_status' => 'unpaid',
+                    'administrative_status' => 'not_started',
+                ],
+            );
+        }
     }
 }
