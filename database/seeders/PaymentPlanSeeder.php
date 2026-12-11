@@ -26,6 +26,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 0,
                 'frequency' => 'once',
                 'active' => true,
+                'includes_construction' => false,
             ],
             [
                 'code' => 'CREDIT_1Y',
@@ -35,6 +36,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 12,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => false,
             ],
             [
                 'code' => 'CREDIT_3Y',
@@ -44,6 +46,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 36,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => false,
             ],
             [
                 'code' => 'CREDIT_5Y',
@@ -53,6 +56,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 60,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => false,
             ],
             [
                 'code' => 'CREDIT_10Y',
@@ -62,6 +66,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 120,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => false,
             ],
 
             // ==========================================
@@ -76,6 +81,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 120,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => true,
             ],
             [
                 'code' => 'CONSTRUCTION_10Y_B',
@@ -85,6 +91,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 120,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => true,
             ],
             [
                 'code' => 'CONSTRUCTION_10Y_A',
@@ -94,6 +101,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 120,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => true,
             ],
             [
                 'code' => 'CONSTRUCTION_15Y_C',
@@ -103,6 +111,7 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 180,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => true,
             ],
             [
                 'code' => 'CONSTRUCTION_20Y_C',
@@ -112,14 +121,19 @@ class PaymentPlanSeeder extends Seeder
                 'duration_months' => 240,
                 'frequency' => 'monthly',
                 'active' => true,
+                'includes_construction' => true,
             ],
         ];
 
         foreach ($plans as $plan) {
-            PaymentPlan::withTrashed()->firstOrCreate(
+            $record = PaymentPlan::withTrashed()->firstOrCreate(
                 ['code' => $plan['code']],
-                $plan
+                $plan,
             );
+
+            if ($plan['includes_construction'] && ! $record->includes_construction) {
+                $record->update(['includes_construction' => true]);
+            }
         }
     }
 }

@@ -19,9 +19,20 @@ test('parcel plan places each numbered plot on the avenue of its block', functio
     $this->assertDatabaseHas('neighborhoods', ['code' => 'Q-BLOC-2', 'name' => 'Grand Bloc 2']);
 
     expect(plotLocation('PLT-0001'))->toBe(['1', 'AV-ETO', 'Q-BLOC-1'])
-        ->and(plotLocation('PLT-0132'))->toBe(['132', 'AV-JUP-S', 'Q-BLOC-1'])
+        ->and(plotLocation('PLT-0132'))->toBe(['132', 'AV-NEP', 'Q-BLOC-1'])
         ->and(plotLocation('PLT-0133'))->toBe(['133', 'AV-ETO', 'Q-BLOC-2'])
-        ->and(plotLocation('PLT-0264'))->toBe(['264', 'AV-JUP-S', 'Q-BLOC-2']);
+        ->and(plotLocation('PLT-0264'))->toBe(['264', 'AV-NEP', 'Q-BLOC-2']);
+
+    $this->assertDatabaseHas('avenues', ['code' => 'AV-SOL', 'name' => 'Avenue Soleil']);
+    $this->assertDatabaseHas('avenues', ['code' => 'AV-LUM', 'name' => 'Avenue Lumière']);
+    $this->assertDatabaseHas('avenues', ['code' => 'AV-URA', 'name' => 'Avenue Uranus']);
+    $this->assertDatabaseHas('avenues', ['code' => 'AV-NEP', 'name' => 'Avenue Neptune']);
+    $this->assertDatabaseHas('payment_plans', ['code' => 'CASH', 'includes_construction' => false]);
+    $this->assertDatabaseHas('payment_plans', ['code' => 'CONSTRUCTION_10Y_C', 'includes_construction' => true]);
+
+    $boundaryIds = DB::table('avenues')->whereIn('code', ['AV-SOL', 'AV-LUM', 'AV-URA'])->pluck('id');
+    expect(DB::table('plots')->whereIn('avenue_id', $boundaryIds)->count())->toBe(0)
+        ->and(DB::table('payment_plans')->where('includes_construction', true)->count())->toBe(5);
 });
 
 /**
