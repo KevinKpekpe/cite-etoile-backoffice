@@ -412,18 +412,18 @@
                         </dl>
 
                         <div class="record-disclosure" style="border-top: 1px solid var(--app-border-subtle); margin-top: 1.25rem; padding-top: 1rem;">
-                            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
-                                <form method="POST" action="{{ route('customers.portal.reset-password', $customer) }}">
+                            @if(blank($portalUser->email))
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input @error('identity_verified') is-invalid @enderror" type="checkbox" id="portal-identity-verified" name="identity_verified" value="1" form="portal-password-reset" required>
+                                    <label class="form-check-label small" for="portal-identity-verified">{{ __("J’ai vérifié l’identité du client.") }}</label>
+                                    @error('identity_verified')
+                                        <div class="form-field__error">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            @endif
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <form id="portal-password-reset" method="POST" action="{{ route('customers.portal.reset-password', $customer) }}">
                                     @csrf
-                                    @if(blank($portalUser->email))
-                                        <label>
-                                            <input type="checkbox" name="identity_verified" value="1" required>
-                                            {{ __("J’ai vérifié l’identité du client.") }}
-                                        </label>
-                                        @error('identity_verified')
-                                            <span class="form-error">{{ $message }}</span>
-                                        @enderror
-                                    @endif
                                     <button type="submit" class="btn btn-sm btn-outline-secondary resource-button"
                                             data-confirm="{{ __('Réinitialiser le mot de passe de ce client ?') }}">
                                         <i class="bi bi-key me-1" aria-hidden="true"></i>{{ __("Réinitialiser le mot de passe") }}

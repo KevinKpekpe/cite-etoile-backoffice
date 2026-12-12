@@ -44,9 +44,14 @@
 
             <section class="form-section">
                 <div class="form-section__header"><span class="form-section__number">02</span><div><h2>{{ __('portal.identity_contact') }}</h2><p>{{ __('portal.contact_details_description') }}</p></div></div>
-                <p role="status">{{ __('portal.identity_change_requires_staff') }}</p>
-                <div class="form-section__body"><div class="form-grid form-grid--three" data-customer-form>
-                    <x-auth-input name="username" :label="__('auth.username')" :value="old('username', auth()->user()->username)" autocomplete="username" maxlength="40" autocapitalize="none" />
+                <div class="form-section__body">
+                    <p class="small text-body-secondary mb-3"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('portal.identity_change_requires_staff') }}</p>
+                    <div class="form-grid form-grid--three" data-customer-form data-autocomplete-copy="{{ json_encode(['city' => __('Saisie assistée des villes'), 'commune' => __('Saisie assistée des communes'), 'address' => __('Saisie assistée d’adresse')], JSON_HEX_APOS | JSON_HEX_QUOT) }}">
+                    <label class="form-field">
+                        <span class="form-field__label">{{ __('auth.username') }}</span>
+                        <input name="username" value="{{ old('username', auth()->user()->username) }}" class="form-control @error('username') is-invalid @enderror" autocomplete="username" maxlength="40" autocapitalize="none">
+                        @error('username')<span class="form-field__error">{{ $message }}</span>@enderror
+                    </label>
                     @foreach(['first_name' => 'Prénom', 'last_name' => 'Nom', 'middle_name' => 'Postnom', 'phone' => 'Téléphone principal', 'secondary_phone' => 'Téléphone secondaire', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail', 'commune' => 'Commune', 'city' => 'Ville', 'country' => 'Pays', 'nationality' => 'Nationalité'] as $field => $label)
                         <label class="form-field">
                             <span class="form-field__label">{{ $label }}@if(in_array($field, ['first_name', 'last_name', 'phone']))<span class="form-required">*</span>@endif</span>

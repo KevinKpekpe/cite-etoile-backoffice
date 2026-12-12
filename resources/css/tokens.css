@@ -2854,14 +2854,14 @@ button.resource-row-action {
 }
 
 .credentials-panel {
-    background: color-mix(in srgb, var(--app-warning) 6%, var(--app-surface));
-    border-bottom: 1px solid color-mix(in srgb, var(--app-warning) 35%, var(--app-border));
-    border-top: 1px solid color-mix(in srgb, var(--app-warning) 35%, var(--app-border));
+    background: var(--app-surface);
+    border: 1px solid var(--app-border-subtle);
     margin-bottom: 1.25rem;
 }
 
 .credentials-panel__header {
     align-items: center;
+    background: var(--app-bg);
     border-bottom: 1px solid var(--app-border-subtle);
     display: flex;
     flex-wrap: wrap;
@@ -2917,7 +2917,7 @@ button.resource-row-action {
 .credentials-panel__grid {
     display: grid;
     gap: 0.75rem 1.5rem;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
     margin: 0;
 }
 
@@ -2934,7 +2934,7 @@ button.resource-row-action {
     font-size: 0.8125rem;
     font-weight: 500;
     margin: 0.25rem 0 0;
-    word-break: break-all;
+    overflow-wrap: anywhere;
 }
 
 .credentials-panel__grid code {
@@ -2954,6 +2954,7 @@ button.resource-row-action {
 
 @media (max-width: 575.98px) {
     .credentials-panel__actions {
+        flex-wrap: wrap;
         width: 100%;
     }
 }
