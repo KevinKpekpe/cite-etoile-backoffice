@@ -415,17 +415,28 @@
                             <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
                                 <form method="POST" action="{{ route('customers.portal.reset-password', $customer) }}">
                                     @csrf
+                                    @if(blank($portalUser->email))
+                                        <label>
+                                            <input type="checkbox" name="identity_verified" value="1" required>
+                                            {{ __("J’ai vérifié l’identité du client.") }}
+                                        </label>
+                                        @error('identity_verified')
+                                            <span class="form-error">{{ $message }}</span>
+                                        @enderror
+                                    @endif
                                     <button type="submit" class="btn btn-sm btn-outline-secondary resource-button"
-                                            data-confirm="Réinitialiser le mot de passe de ce client et lui envoyer de nouveaux identifiants ?">
+                                            data-confirm="{{ __('Réinitialiser le mot de passe de ce client ?') }}">
                                         <i class="bi bi-key me-1" aria-hidden="true"></i>{{ __("Réinitialiser le mot de passe") }}
                                     </button>
                                 </form>
+                                @if(filled($portalUser->email))
                                 <form method="POST" action="{{ route('customers.portal.resend-credentials', $customer) }}">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-secondary resource-button">
                                         <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ __("Renvoyer les identifiants") }}
                                     </button>
                                 </form>
+                                @endif
                                 <form method="POST" action="{{ route('customers.portal.toggle-status', $customer) }}">
                                     @csrf
                                     @method('PATCH')

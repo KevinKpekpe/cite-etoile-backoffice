@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateCustomerRequest extends FormRequest
 {
@@ -22,6 +23,14 @@ class UpdateCustomerRequest extends FormRequest
      */
     public function rules(): array
     {
-        return (new StoreCustomerRequest)->rules();
+        $rules = (new StoreCustomerRequest)->rules();
+        $customer = $this->route('customer');
+
+        $rules['email'] = [
+            'nullable', 'email', 'max:190',
+            Rule::unique('users', 'email')->ignore($customer?->user_id),
+        ];
+
+        return $rules;
     }
 }

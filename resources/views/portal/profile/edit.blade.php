@@ -46,6 +46,7 @@
                 <div class="form-section__header"><span class="form-section__number">02</span><div><h2>{{ __('portal.identity_contact') }}</h2><p>{{ __('portal.contact_details_description') }}</p></div></div>
                 <p role="status">{{ __('portal.identity_change_requires_staff') }}</p>
                 <div class="form-section__body"><div class="form-grid form-grid--three" data-customer-form>
+                    <x-auth-input name="username" :label="__('auth.username')" :value="old('username', auth()->user()->username)" autocomplete="username" maxlength="40" autocapitalize="none" />
                     @foreach(['first_name' => 'Prénom', 'last_name' => 'Nom', 'middle_name' => 'Postnom', 'phone' => 'Téléphone principal', 'secondary_phone' => 'Téléphone secondaire', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail', 'commune' => 'Commune', 'city' => 'Ville', 'country' => 'Pays', 'nationality' => 'Nationalité'] as $field => $label)
                         <label class="form-field">
                             <span class="form-field__label">{{ $label }}@if(in_array($field, ['first_name', 'last_name', 'phone']))<span class="form-required">*</span>@endif</span>

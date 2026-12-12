@@ -1,13 +1,18 @@
 @if(session('user_credentials_markdown'))
     @php
-        $lines = explode("\n", session('user_credentials_markdown'));
+        $markdown = decrypt(session('user_credentials_markdown'));
+        $lines = explode("\n", $markdown);
         $email = '';
+        $customerNumber = '';
+        $username = '';
         $password = '';
         $name = '';
         $role = '';
         foreach ($lines as $line) {
             if (str_starts_with($line, 'Nom complet')) { $name = trim(explode(':', $line, 2)[1] ?? ''); }
             if (str_starts_with($line, 'Email')) { $email = trim(explode(':', $line, 2)[1] ?? ''); }
+            if (str_starts_with($line, 'Matricule')) { $customerNumber = trim(explode(':', $line, 2)[1] ?? ''); }
+            if (str_starts_with($line, "Nom d'utilisateur")) { $username = trim(explode(':', $line, 2)[1] ?? ''); }
             if (str_starts_with($line, 'Mot de passe')) { $password = trim(explode(':', $line, 2)[1] ?? ''); }
             if (str_starts_with($line, 'Role')) { $role = trim(explode(':', $line, 2)[1] ?? ''); }
         }
@@ -37,8 +42,11 @@
                 @if($name)
                     <div><dt>{{ __("Nom") }}</dt><dd>{{ $name }}</dd></div>
                 @endif
-                @if($email)
-                    <div><dt>{{ __("Identifiant") }}</dt><dd><code>{{ $email }}</code></dd></div>
+                @if($email || $customerNumber)
+                    <div><dt>{{ __("Identifiant") }}</dt><dd><code>{{ $email ?: $customerNumber }}</code></dd></div>
+                @endif
+                @if($username)
+                    <div><dt>{{ __('auth.username') }}</dt><dd><code>{{ $username }}</code></dd></div>
                 @endif
                 @if($password)
                     <div><dt>{{ __("Mot de passe") }}</dt><dd><code class="credentials-panel__password">{{ $password }}</code></dd></div>
@@ -50,6 +58,6 @@
         </div>
 
         {{-- Hidden content used by copy/download JS --}}
-        <pre data-credentials-content style="display:none;">{{ session('user_credentials_markdown') }}</pre>
+        <pre data-credentials-content style="display:none;">{{ $markdown }}</pre>
     </section>
 @endif

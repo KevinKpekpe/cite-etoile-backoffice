@@ -73,7 +73,8 @@ it('uses configured unique prefixes for generated references', function () {
     Customer::factory()->create(['customer_number' => $first]);
     $second = $generator->generate(Customer::class, 'customer_number', 'customer', 'CLI');
 
-    expect($first)->toStartWith('CUS-')->and($second)->toStartWith('CUS-')->and($second)->not->toBe($first);
+    expect($first)->toBe('CUS001'.now()->format('y'))
+        ->and($second)->toBe('CUS002'.now()->format('y'));
 });
 
 it('enforces disabled partial and advance payment rules in the service', function () {

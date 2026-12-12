@@ -38,6 +38,8 @@ test('creating a customer automatically creates a user account with customer rol
     $user = $customer->user;
     expect($user)->not->toBeNull()
         ->and($user->email)->toBe('nouveau.client@test.cd')
+        ->and($user->username)->toBe('temp_'.$customer->id)
+        ->and($user->must_change_username)->toBeTrue()
         ->and($user->must_change_password)->toBeTrue()
         ->and($user->hasRole('customer'))->toBeTrue();
 
@@ -84,13 +86,24 @@ test('user with must_change_password true is redirected to password change page 
 test('user can successfully change password on first login and unlock access', function () {
     $user = User::factory()->mustChangePassword()->create([
         'password' => Hash::make('temp-password-123'),
+        'username' => 'temp_1',
+        'must_change_username' => true,
     ]);
     $role = Role::query()->where('name', 'customer')->firstOrFail();
     $user->roles()->attach($role);
 
     Customer::factory()->create(['user_id' => $user->id]);
 
+    User::factory()->create(['username' => 'already_taken']);
+    $this->actingAs($user)->post(route('password.change.store'), [
+        'username' => 'Already_Taken',
+        'password' => 'NewStrongPassword123!',
+        'password_confirmation' => 'NewStrongPassword123!',
+    ])->assertSessionHasErrors(['username' => __('auth.username_taken')]);
+    expect($user->refresh()->must_change_password)->toBeTrue();
+
     $response = $this->actingAs($user)->post(route('password.change.store'), [
+        'username' => 'Nouveau_Client',
         'password' => 'NewStrongPassword123!',
         'password_confirmation' => 'NewStrongPassword123!',
     ]);
@@ -99,9 +112,16 @@ test('user can successfully change password on first login and unlock access', f
 
     $user->refresh();
     expect($user->must_change_password)->toBeFalse()
+        ->and($user->must_change_username)->toBeFalse()
+        ->and($user->username)->toBe('nouveau_client')
         ->and(Hash::check('NewStrongPassword123!', $user->password))->toBeTrue();
 
     // Verification that user can now access portal dashboard without redirection
     $dashboardResponse = $this->actingAs($user)->get(route('portal.dashboard'));
     $dashboardResponse->assertOk();
+
+    $this->post(route('logout'));
+    $this->post(route('login.store'), ['identifier' => 'NOUVEAU_CLIENT', 'password' => 'NewStrongPassword123!'])
+        ->assertRedirect(route('portal.dashboard'));
+    $this->assertAuthenticatedAs($user);
 });

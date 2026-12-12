@@ -50,18 +50,22 @@ test('admin can create portal access for a customer without a linked user accoun
     Mail::assertSent(UserCredentialsMail::class, fn ($mail) => $mail->hasTo('client@example.cd'));
 });
 
-test('create portal access uses a generated email when customer has no email', function () {
+test('create portal access keeps the account email empty when customer has no email', function () {
     Mail::fake();
 
     $customer = Customer::factory()->create(['email' => null, 'user_id' => null, 'customer_number' => 'CLI-2026-001']);
 
     $this->actingAs($this->admin)
         ->post(route('customers.portal.create-access', $customer))
-        ->assertRedirect();
+        ->assertRedirect()
+        ->assertSessionHas('user_credentials_markdown', fn (string $sheet): bool => ! str_contains($sheet, $customer->customer_number) && str_contains(decrypt($sheet), $customer->customer_number));
 
     $customer->refresh();
     expect($customer->user)->not->toBeNull()
-        ->and($customer->user->email)->toContain('@client.cite-etoile.cd');
+        ->and($customer->user->email)->toBeNull()
+        ->and($customer->user->must_change_password)->toBeTrue();
+
+    Mail::assertNothingSent();
 });
 
 test('create portal access is rejected when customer already has a portal account', function () {
@@ -109,6 +113,32 @@ test('admin can reset the portal password and forces password change on next log
         ->and(Hash::check('old-password', $portalUser->password))->toBeFalse();
 
     Mail::assertSent(UserCredentialsMail::class, fn ($mail) => $mail->hasTo('portal@example.cd'));
+});
+
+test('resetting a customer without email requires identity confirmation and revokes access', function () {
+    Mail::fake();
+
+    $user = User::factory()->create(['email' => null, 'remember_token' => 'old-token', 'must_change_password' => false]);
+    $customer = Customer::factory()->for($user)->create(['email' => null]);
+    $oldPassword = $user->password;
+    $route = route('customers.portal.reset-password', $customer);
+
+    $this->actingAs($this->admin)->post($route)->assertSessionHasErrors('identity_verified');
+    expect($user->refresh()->password)->toBe($oldPassword);
+
+    $this->post($route, ['identity_verified' => '1'])
+        ->assertRedirect(route('customers.show', $customer))
+        ->assertSessionHas('user_credentials_markdown', fn (string $sheet): bool => str_contains(decrypt($sheet), $customer->customer_number));
+
+    expect($user->refresh()->password)->not->toBe($oldPassword)
+        ->and($user->remember_token)->not->toBe('old-token')
+        ->and($user->must_change_password)->toBeTrue();
+    $this->assertDatabaseHas('audit_logs', [
+        'user_id' => $this->admin->id,
+        'action' => 'customer.portal_password_reset',
+        'entity_id' => $user->id,
+    ]);
+    Mail::assertNothingSent();
 });
 
 test('reset password is rejected when customer has no portal account', function () {

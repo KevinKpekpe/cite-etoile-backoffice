@@ -44,7 +44,7 @@ class ProfileController extends Controller
     {
         $customer = $request->user()->customer()->firstOrFail();
         $user = $request->user();
-        $values = $request->safe()->except(['avatar', 'remove_avatar', 'first_name', 'last_name', 'middle_name', 'nationality']);
+        $values = $request->safe()->except(['avatar', 'remove_avatar', 'first_name', 'last_name', 'middle_name', 'nationality', 'username']);
         $oldValues = $customer->only(array_keys($values));
 
         if ($request->boolean('remove_avatar')) {
@@ -69,6 +69,7 @@ class ProfileController extends Controller
             $userUpdateData = [
                 'phone' => $values['phone'],
                 'email' => $values['email'] ?? $user->email,
+                'username' => $request->validated('username') ?? $user->username,
             ];
 
             if (array_key_exists('avatar_path', $values)) {

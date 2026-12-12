@@ -25,7 +25,7 @@ class LoginRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['email' => ['required', 'email'], 'password' => ['required', 'string'], 'remember' => ['sometimes', 'boolean']];
+        return ['identifier' => ['required', 'string', 'max:190'], 'password' => ['required', 'string'], 'remember' => ['sometimes', 'boolean']];
     }
 
     public function ensureIsNotRateLimited(): void
@@ -35,12 +35,12 @@ class LoginRequest extends FormRequest
         }
 
         throw ValidationException::withMessages([
-            'email' => __('Trop de tentatives. Réessayez dans :seconds secondes.', ['seconds' => RateLimiter::availableIn($this->throttleKey())]),
+            'identifier' => __('Trop de tentatives. Réessayez dans :seconds secondes.', ['seconds' => RateLimiter::availableIn($this->throttleKey())]),
         ]);
     }
 
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower(trim($this->string('identifier'))).'|'.$this->ip());
     }
 }

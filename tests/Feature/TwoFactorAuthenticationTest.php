@@ -40,7 +40,7 @@ it('requires and accepts a valid second factor after login', function () {
     $secret = app(Totp::class)->generateSecret();
     $user->forceFill(['two_factor_secret' => $secret, 'two_factor_recovery_codes' => [], 'two_factor_confirmed_at' => now()])->save();
 
-    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'Secret123!'])->assertRedirect(route('two-factor.challenge'));
+    $this->post(route('login.store'), ['identifier' => $user->email, 'password' => 'Secret123!'])->assertRedirect(route('two-factor.challenge'));
     $this->get(route('dashboard'))->assertRedirect(route('two-factor.challenge'));
     $this->post(route('two-factor.verify'), ['code' => app(Totp::class)->code($secret, intdiv(time(), 30))])->assertRedirect(route('dashboard'));
 });

@@ -33,7 +33,7 @@ it('creates a validated customer with an automatic number and audit record', fun
 
     $customer = Customer::query()->where('email', 'sarah@example.test')->firstOrFail();
     $response->assertRedirect(route('customers.show', $customer));
-    expect($customer->customer_number)->toStartWith('CLI-');
+    expect($customer->customer_number)->toBe('CLI001'.now()->format('y'));
     $this->assertDatabaseHas('audit_logs', ['action' => 'customer.created', 'entity_id' => $customer->id]);
 });
 

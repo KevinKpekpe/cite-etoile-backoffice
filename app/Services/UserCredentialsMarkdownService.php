@@ -9,11 +9,15 @@ class UserCredentialsMarkdownService
     /**
      * Generate a plain-text formatted access sheet for the given user.
      */
-    public function generate(User $user, string $temporaryPassword, ?string $roleLabel = null): string
+    public function generate(User $user, string $temporaryPassword, ?string $roleLabel = null, ?string $customerNumber = null): string
     {
         $roleName = $roleLabel ?? ($user->roles->first()->name ?? 'customer');
         $loginUrl = url('/login');
         $dateStr = now()->format('d/m/Y à H:i');
+        $identifier = $user->email === null && $customerNumber !== null
+            ? "Matricule      : {$customerNumber}"
+            : "Email          : {$user->email}";
+        $username = $user->username ? "\nNom d'utilisateur : {$user->username}" : '';
 
         return <<<CREDENTIALS
 FICHE D'ACCES — CITE ETOILE DU MONDE
@@ -24,7 +28,7 @@ Generee le {$dateStr}
 INFORMATIONS DU COMPTE
 
 Nom complet    : {$user->first_name} {$user->last_name}
-Email          : {$user->email}
+{$identifier}{$username}
 Telephone      : {$user->phone}
 Role           : {$roleName}
 

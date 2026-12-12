@@ -18,6 +18,7 @@ use App\Services\PaymentService;
 use App\Services\ReferenceGenerator;
 use App\Services\SettingService;
 use App\Services\UserCredentialsMarkdownService;
+use App\Support\CustomerUsername;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -116,9 +117,6 @@ class CustomerController extends Controller
 
             // Création automatique du compte utilisateur lié
             $email = $customerFields['email'] ?? null;
-            if (blank($email)) {
-                $email = strtolower(Str::slug($customer->customer_number)).'@client.cite-etoile.cd';
-            }
 
             $temporaryPassword = Str::password(12);
             $customerRole = Role::query()->where('name', 'customer')->first();
@@ -127,6 +125,8 @@ class CustomerController extends Controller
                 'first_name' => $customer->first_name,
                 'last_name' => $customer->last_name,
                 'email' => $email,
+                'username' => CustomerUsername::provisional($customer->id),
+                'must_change_username' => true,
                 'phone' => $customer->phone,
                 'password' => Hash::make($temporaryPassword),
                 'avatar_path' => $customer->avatar_path,
@@ -140,14 +140,15 @@ class CustomerController extends Controller
 
             $customer->update(['user_id' => $clientUser->id]);
 
-            $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail');
-            session()->flash('user_credentials_markdown', $markdown);
-            session()->flash('temporary_password', $temporaryPassword);
+            $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail', $customer->customer_number);
+            session()->flash('user_credentials_markdown', encrypt($markdown));
 
-            try {
-                Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
-            } catch (\Throwable) {
-                // Ignore mail failure if mail driver is offline
+            if (filled($clientUser->email)) {
+                try {
+                    Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
+                } catch (\Throwable) {
+                    // Ignore mail failure if mail driver is offline
+                }
             }
 
             $subscription = null;

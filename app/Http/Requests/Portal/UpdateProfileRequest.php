@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Portal;
 
+use App\Support\CustomerUsername;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,7 @@ class UpdateProfileRequest extends FormRequest
             'secondary_phone' => ['nullable', 'string', 'max:50'],
             'whatsapp' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:190', Rule::unique('users')->ignore($this->user()?->id)],
+            'username' => ['sometimes', 'nullable', ...CustomerUsername::rules($this->user())],
             'address' => ['nullable', 'string', 'max:1000'],
             'commune' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
@@ -40,6 +42,19 @@ class UpdateProfileRequest extends FormRequest
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('username')) {
+            $this->merge(['username' => $this->string('username')->trim()->lower()->toString()]);
+        }
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['username.unique' => __('auth.username_taken'), 'username.regex' => __('auth.username_format')];
     }
 
     /** @return array<callable> */

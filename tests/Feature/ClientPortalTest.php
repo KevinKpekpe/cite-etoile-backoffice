@@ -109,10 +109,10 @@ it('lists only the connected customer’s ancillary fees and scopes their receip
 it('updates allowed profile fields and audits the change', function () {
     $payload = ['first_name' => 'Amina', 'last_name' => 'Mbuyi', 'middle_name' => $this->customer->middle_name, 'phone' => '+243999000111', 'secondary_phone' => null, 'whatsapp' => null, 'email' => 'aminata@example.test', 'address' => 'Kinshasa', 'commune' => 'Gombe', 'city' => 'Kinshasa', 'country' => 'RDC'];
 
-    $this->actingAs($this->user)->put(route('portal.profile.update'), $payload)->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->user)->put(route('portal.profile.update'), [...$payload, 'username' => 'Amina_Mbuyi'])->assertRedirect()->assertSessionHasNoErrors();
 
     $this->assertDatabaseHas('customers', ['id' => $this->customer->id, 'first_name' => 'Amina', 'phone' => '+243999000111']);
-    $this->assertDatabaseHas('users', ['id' => $this->user->id, 'email' => 'aminata@example.test']);
+    $this->assertDatabaseHas('users', ['id' => $this->user->id, 'email' => 'aminata@example.test', 'username' => 'amina_mbuyi']);
     $this->assertDatabaseHas('audit_logs', ['action' => 'portal.profile.updated', 'entity_id' => $this->customer->id]);
 });
 

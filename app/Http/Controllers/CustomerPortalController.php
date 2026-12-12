@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Mail\UserCredentialsMail;
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\UserCredentialsMarkdownService;
+use App\Support\CustomerUsername;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,7 @@ class CustomerPortalController extends Controller
         $temporaryPassword = Str::password(12);
 
         DB::transaction(function () use ($customer, $temporaryPassword, $markdownService): void {
-            $email = $customer->email ?: strtolower(Str::slug($customer->customer_number)).'@client.cite-etoile.cd';
+            $email = $customer->email;
 
             $customerRole = Role::query()->where('name', 'customer')->first();
 
@@ -38,6 +40,8 @@ class CustomerPortalController extends Controller
                 'first_name' => $customer->first_name,
                 'last_name' => $customer->last_name,
                 'email' => $email,
+                'username' => CustomerUsername::provisional($customer->id),
+                'must_change_username' => true,
                 'phone' => $customer->phone,
                 'password' => Hash::make($temporaryPassword),
                 'avatar_path' => $customer->avatar_path,
@@ -51,20 +55,21 @@ class CustomerPortalController extends Controller
 
             $customer->update(['user_id' => $clientUser->id]);
 
-            $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail');
-            session()->flash('user_credentials_markdown', $markdown);
-            session()->flash('temporary_password', $temporaryPassword);
+            $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail', $customer->customer_number);
+            session()->flash('user_credentials_markdown', encrypt($markdown));
 
-            try {
-                Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
-            } catch (\Throwable) {
-                // Silently ignore mail failures (offline driver)
+            if (filled($clientUser->email)) {
+                try {
+                    Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
+                } catch (\Throwable) {
+                    // Silently ignore mail failures (offline driver)
+                }
             }
         });
 
         return redirect()
             ->route('customers.show', $customer)
-            ->with('status', __('Accès au portail créé. Les identifiants ont été envoyés au client.'));
+            ->with('status', __('Accès au portail créé.'));
     }
 
     /**
@@ -81,30 +86,47 @@ class CustomerPortalController extends Controller
         $temporaryPassword = Str::password(12);
         $clientUser = $customer->user;
 
-        DB::transaction(function () use ($clientUser, $temporaryPassword, $markdownService): void {
-            $clientUser->update([
+        if (blank($clientUser->email)) {
+            $request->validate(['identity_verified' => ['accepted']]);
+        }
+
+        DB::transaction(function () use ($request, $customer, $clientUser, $temporaryPassword, $markdownService): void {
+            $clientUser->forceFill([
                 'password' => Hash::make($temporaryPassword),
                 'must_change_password' => true,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            DB::table('sessions')->where('user_id', $clientUser->id)->delete();
+
+            AuditLog::query()->create([
+                'user_id' => $request->user()->id,
+                'action' => 'customer.portal_password_reset',
+                'entity_type' => User::class,
+                'entity_id' => $clientUser->id,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
             ]);
 
-            $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail');
-            session()->flash('user_credentials_markdown', $markdown);
-            session()->flash('temporary_password', $temporaryPassword);
+            $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail', $customer->customer_number);
+            session()->flash('user_credentials_markdown', encrypt($markdown));
 
-            try {
-                Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
-            } catch (\Throwable) {
-                // Silently ignore mail failures (offline driver)
+            if (filled($clientUser->email)) {
+                try {
+                    Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
+                } catch (\Throwable) {
+                    // Silently ignore mail failures (offline driver)
+                }
             }
         });
 
         return redirect()
             ->route('customers.show', $customer)
-            ->with('status', __('Mot de passe réinitialisé. Le client recevra ses nouveaux identifiants par e-mail.'));
+            ->with('status', __('Mot de passe réinitialisé.'));
     }
 
     /**
-     * Resend the access credentials email without generating a new password.
+     * Generate and email replacement access credentials.
      */
     public function resendCredentials(
         Request $request,
@@ -115,6 +137,7 @@ class CustomerPortalController extends Controller
         abort_if($customer->user_id === null, 422, 'Ce client ne possède pas encore d\'accès au portail.');
 
         $clientUser = $customer->user;
+        abort_if(blank($clientUser->email), 422);
         $temporaryPassword = Str::password(12);
 
         DB::transaction(function () use ($clientUser, $temporaryPassword, $markdownService): void {
@@ -124,13 +147,14 @@ class CustomerPortalController extends Controller
             ]);
 
             $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail');
-            session()->flash('user_credentials_markdown', $markdown);
-            session()->flash('temporary_password', $temporaryPassword);
+            session()->flash('user_credentials_markdown', encrypt($markdown));
 
-            try {
-                Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
-            } catch (\Throwable) {
-                // Silently ignore mail failures (offline driver)
+            if (filled($clientUser->email)) {
+                try {
+                    Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
+                } catch (\Throwable) {
+                    // Silently ignore mail failures (offline driver)
+                }
             }
         });
 

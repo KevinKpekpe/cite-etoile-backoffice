@@ -90,8 +90,7 @@ class UserController extends Controller
             ]);
 
             $markdown = $markdownService->generate($user, $temporaryPassword, $role->name);
-            session()->flash('user_credentials_markdown', $markdown);
-            session()->flash('temporary_password', $temporaryPassword);
+            session()->flash('user_credentials_markdown', encrypt($markdown));
 
             try {
                 Mail::to($user->email)->send(new UserCredentialsMail($user, $temporaryPassword, $markdown, $role->name));

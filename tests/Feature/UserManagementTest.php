@@ -76,7 +76,7 @@ it('creates a staff user with a role and flashes a temporary password', function
     $this->assertDatabaseHas('audit_logs', ['action' => 'user.created', 'entity_id' => $user->id]);
 
     // Temporary password must have been flashed to the session.
-    $response->assertSessionHas('temporary_password');
+    $response->assertSessionHas('user_credentials_markdown')->assertSessionMissing('temporary_password');
 });
 
 it('rejects creation with a duplicate email', function () {

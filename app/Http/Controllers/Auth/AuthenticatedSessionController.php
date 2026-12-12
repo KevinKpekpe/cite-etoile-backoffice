@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,11 +23,25 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->ensureIsNotRateLimited();
-        $credentials = $request->safe()->only(['email', 'password']);
+        $identifier = trim((string) $request->string('identifier'));
+        $password = (string) $request->string('password');
+        $credentials = ['password' => $password, 'status' => 'active'];
 
-        if (! Auth::attempt([...$credentials, 'status' => 'active'], $request->boolean('remember'))) {
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            $credentials['email'] = $identifier;
+        } else {
+            $credentials[] = fn (Builder $query): Builder => $query
+                ->whereHas('customer')
+                ->where(fn (Builder $identifiers): Builder => $identifiers
+                    ->where('username', strtolower($identifier))
+                    ->orWhereHas('customer', fn (Builder $customerQuery): Builder => $customerQuery->where('customer_number', $identifier)))
+                ->whereHas('roles', fn (Builder $roleQuery): Builder => $roleQuery->where('name', 'customer'))
+                ->whereDoesntHave('roles', fn (Builder $roleQuery): Builder => $roleQuery->where('name', '!=', 'customer'));
+        }
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($request->throttleKey(), 60);
-            throw ValidationException::withMessages(['email' => __('Identifiants incorrects ou compte indisponible.')]);
+            throw ValidationException::withMessages(['identifier' => __('Identifiants incorrects ou compte indisponible.')]);
         }
 
         RateLimiter::clear($request->throttleKey());
@@ -42,7 +57,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('two-factor.challenge');
         }
 
-        if ($user->must_change_password) {
+        if ($user->must_change_password || $user->must_change_username) {
             return redirect()->route('password.change');
         }
 

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCustomerRequest extends FormRequest
 {
@@ -27,7 +28,7 @@ class StoreCustomerRequest extends FormRequest
             'middle_name' => ['nullable', 'string', 'max:100'], 'gender' => ['nullable', 'string', 'max:20'],
             'birth_date' => ['nullable', 'date', 'before:today'], 'phone' => ['required', 'string', 'max:50'],
             'secondary_phone' => ['nullable', 'string', 'max:50'], 'whatsapp' => ['nullable', 'string', 'max:50'],
-            'email' => ['nullable', 'email', 'max:190'], 'address' => ['nullable', 'string', 'max:1000'],
+            'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')], 'address' => ['nullable', 'string', 'max:1000'],
             'commune' => ['nullable', 'string', 'max:100'], 'city' => ['nullable', 'string', 'max:100'],
             'country' => ['nullable', 'string', 'max:100'], 'nationality' => ['nullable', 'string', 'max:100'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'], 'remove_avatar' => ['nullable', 'boolean'],

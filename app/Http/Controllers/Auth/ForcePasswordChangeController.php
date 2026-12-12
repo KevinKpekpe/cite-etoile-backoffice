@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Support\CustomerUsername;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,13 +26,20 @@ class ForcePasswordChangeController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'password' => ['required', 'confirmed', Password::defaults()],
-        ]);
-
         $user = $request->user();
+        $rules = [
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ];
+
+        if ($user->must_change_username) {
+            $request->merge(['username' => $request->string('username')->trim()->lower()->toString()]);
+            $rules['username'] = ['required', ...CustomerUsername::rules($user)];
+        }
+
+        $validated = $request->validate($rules, ['username.unique' => __('auth.username_taken'), 'username.regex' => __('auth.username_format')]);
 
         $user->update([
+            ...($user->must_change_username ? ['username' => $validated['username'], 'must_change_username' => false] : []),
             'password' => Hash::make($request->string('password')),
             'must_change_password' => false,
         ]);

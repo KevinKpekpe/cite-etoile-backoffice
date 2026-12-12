@@ -20,7 +20,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property string|null $two_factor_secret
  * @property array<int, string>|null $two_factor_recovery_codes
  */
-#[Fillable(['first_name', 'last_name', 'email', 'locale', 'portal_notifications', 'phone', 'password', 'status', 'must_change_password', 'avatar_path'])]
+#[Fillable(['first_name', 'last_name', 'email', 'username', 'locale', 'portal_notifications', 'phone', 'password', 'status', 'must_change_password', 'must_change_username', 'avatar_path'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -66,6 +66,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'must_change_password' => 'boolean',
+            'must_change_username' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
