@@ -44,6 +44,40 @@ it('requires a signature date before marking a contract signed', function () {
     $this->assertDatabaseCount('ancillary_fees', 0);
 });
 
+it('previews the same fees that signature records and preserves the signed schedule', function () {
+    $this->seed([RoleSeeder::class, PermissionSeeder::class]);
+    $admin = User::factory()->create();
+    $admin->roles()->attach(Role::query()->where('name', 'admin')->firstOrFail());
+    $subscription = Subscription::factory()->create([
+        'duration_months' => 36, 'expected_end_date' => '2029-01-31', 'development_payment_mode' => 'monthly',
+    ]);
+    $contractUrl = route('subscriptions.contract.store', $subscription);
+    $signature = ['status' => 'signed', 'signed_at' => '2026-01-31'];
+
+    $this->actingAs($admin)->get(route('subscriptions.show', ['subscription' => $subscription, 'preview_date' => '2026-01-31']))
+        ->assertOk()->assertSee(__('Aperçu du contrat avant signature'))
+        ->assertViewHas('contractPreview', fn (array $rows): bool => $rows[3]['count'] === 36
+            && $rows[3]['first_due']->toDateString() === '2026-02-28'
+            && $rows[3]['last_due']->toDateString() === '2029-01-31'
+            && $rows[3]['total_cents'] === 108000);
+    $this->assertDatabaseCount('contracts', 0);
+    $this->assertDatabaseCount('ancillary_fees', 0);
+
+    $this->post($contractUrl, $signature)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('ancillary_fees', ['subscription_id' => $subscription->id, 'fee_type' => 'development', 'installment_number' => 1, 'due_date' => '2026-02-28', 'amount_due' => '30.00']);
+
+    $feeType = AncillaryFeeType::query()->where('code', 'development')->firstOrFail();
+    $pricing = $feeType->pricing_options;
+    $pricing['three_years']['monthly'] = '99.00';
+    $feeType->update(['pricing_options' => $pricing]);
+
+    $this->post($contractUrl, [...$signature, 'signed_at' => '2026-02-01'])->assertSessionHasErrors('signed_at');
+    $this->post($contractUrl, $signature)->assertSessionHasNoErrors();
+    expect($subscription->contract()->sole()->signed_at->toDateString())->toBe('2026-01-31');
+    $this->assertDatabaseCount('ancillary_fees', 39);
+    $this->assertDatabaseHas('ancillary_fees', ['subscription_id' => $subscription->id, 'fee_type' => 'development', 'installment_number' => 36, 'due_date' => '2029-01-31', 'amount_due' => '30.00']);
+});
+
 it('requires configured long term fees and uses them when signing the contract', function (int $duration, string $option) {
     Storage::fake('local');
     $this->seed([RoleSeeder::class, PermissionSeeder::class]);

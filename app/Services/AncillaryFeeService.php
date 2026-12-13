@@ -10,7 +10,6 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use LogicException;
 
 class AncillaryFeeService
 {
@@ -25,35 +24,50 @@ class AncillaryFeeService
 
             $subscription = Subscription::query()->lockForUpdate()->findOrFail($contract->subscription_id);
             $signatureDate = CarbonImmutable::parse($contract->signed_at);
-            $developmentType = AncillaryFeeType::query()->where('code', 'development')->first();
-            if ($developmentType === null) {
-                throw ValidationException::withMessages(['contract_fees' => __('Configurez le type de frais d’aménagement avant de signer le contrat.')]);
-            }
-            $development = $this->developmentTerms($subscription, $developmentType->pricing_options ?? []);
-            $cadastralDueDate = $this->cadastralDueDate($subscription, $development['cadastral_months_before_end'] ?? null);
-
-            foreach (['cadastral_number', 'occupancy_certificate', 'registration_certificate'] as $typeCode) {
-                $type = AncillaryFeeType::query()->where('code', $typeCode)->firstOrFail();
-                if ($type->default_amount === null) {
-                    throw new LogicException('Le montant du frais cadastral doit être configuré.');
+            foreach ($this->contractFeeSchedule($subscription, $signatureDate) as $line) {
+                for ($number = 1; $number <= $line['count']; $number++) {
+                    $dueDate = $line['count'] > 1 ? $signatureDate->addMonthsNoOverflow($number) : $line['first_due'];
+                    $this->createFeeOnce($subscription, $line['type'], $number, $dueDate, $line['amount']);
                 }
-                $this->createFeeOnce($subscription, $type, 1, $cadastralDueDate, $type->default_amount);
-            }
-
-            $firstDevelopmentDueDate = $signatureDate->addMonthsNoOverflow(1);
-            $installmentCount = $subscription->development_payment_mode === 'monthly' ? 36 : 1;
-
-            for ($number = 1; $number <= $installmentCount; $number++) {
-                $dueDate = $subscription->development_payment_mode === 'monthly'
-                    ? $signatureDate->addMonthsNoOverflow($number)
-                    : $firstDevelopmentDueDate;
-                $amount = $subscription->development_payment_mode === 'monthly'
-                    ? $development['monthly']
-                    : $development['total'];
-
-                $this->createFeeOnce($subscription, $developmentType, $number, $dueDate, $amount);
             }
         });
+    }
+
+    /** @return list<array{type: AncillaryFeeType, count: int, first_due: CarbonImmutable, last_due: CarbonImmutable, amount: string, total_cents: int}> */
+    public function contractFeeSchedule(Subscription $subscription, CarbonImmutable $signatureDate): array
+    {
+        $types = AncillaryFeeType::query()->whereIn('code', AncillaryFeeType::CONTRACT_CODES)->get()->keyBy('code');
+        $developmentType = $types->get('development');
+        if ($developmentType === null) {
+            throw ValidationException::withMessages(['contract_fees' => __('Configurez le type de frais d’aménagement avant de signer le contrat.')]);
+        }
+
+        $development = $this->developmentTerms($subscription, $developmentType->pricing_options ?? []);
+        $cadastralDueDate = $this->cadastralDueDate($subscription, $development['cadastral_months_before_end'] ?? null);
+        $schedule = [];
+
+        foreach (AncillaryFeeType::CADASTRAL_CODES as $code) {
+            $type = $types->get($code);
+            if ($type === null || $type->default_amount === null) {
+                throw ValidationException::withMessages(['contract_fees' => __('Configurez les montants des frais cadastraux avant de signer le contrat.')]);
+            }
+
+            $schedule[] = [
+                'type' => $type, 'count' => 1, 'first_due' => $cadastralDueDate, 'last_due' => $cadastralDueDate,
+                'amount' => $type->default_amount, 'total_cents' => $this->toCents($type->default_amount),
+            ];
+        }
+
+        $monthly = $subscription->development_payment_mode === 'monthly';
+        $count = $monthly ? 36 : 1;
+        $amount = $development[$monthly ? 'monthly' : 'total'];
+        $schedule[] = [
+            'type' => $developmentType, 'count' => $count,
+            'first_due' => $signatureDate->addMonthsNoOverflow(1), 'last_due' => $signatureDate->addMonthsNoOverflow($count),
+            'amount' => $amount, 'total_cents' => $this->toCents($amount) * $count,
+        ];
+
+        return $schedule;
     }
 
     public function realizeSurvey(Subscription $subscription, User $user): AncillaryFee
@@ -149,7 +163,7 @@ class AncillaryFeeService
         }
 
         if ($subscription->expected_end_date === null) {
-            throw new LogicException('La souscription doit définir une date de fin pour les échéances cadastrales.');
+            throw ValidationException::withMessages(['contract_fees' => __('La souscription doit définir une date de fin pour les échéances cadastrales.')]);
         }
 
         $monthsBeforeEnd = match ($subscription->duration_months) {

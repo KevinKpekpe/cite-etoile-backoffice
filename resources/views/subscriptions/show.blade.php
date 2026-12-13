@@ -233,10 +233,14 @@
                     @endif
 
                     @can('subscriptions.update')
+                        @if($previewDate !== null)
+                            <a class="resource-reference d-block mb-2" href="#contract-preview">{{ __('Vérifier l’aperçu du contrat') }}</a>
+                        @endif
                         @error('contract_fees')<p class="form-field__error" role="alert">{{ $message }}</p>@enderror
+                        @error('signed_at')<p class="form-field__error" role="alert">{{ $message }}</p>@enderror
                         <form method="POST" enctype="multipart/form-data" action="{{ route('subscriptions.contract.store', $subscription) }}" class="record-upload">
                             @csrf
-                            <input type="date" name="signed_at" value="{{ old('signed_at', $subscription->contract?->signed_at?->format('Y-m-d')) }}" class="form-control" aria-label="{{ __('Date de signature') }}">
+                            <input type="date" name="signed_at" value="{{ old('signed_at', $previewDate ?? $subscription->contract?->signed_at?->format('Y-m-d')) }}" class="form-control" aria-label="{{ __('Date de signature') }}">
                             <select name="status" class="form-select" aria-label="Statut du contrat">
                                 @foreach(['draft', 'signed', 'cancelled', 'archived'] as $status)
                                     <option value="{{ $status }}" @selected(old('status', $subscription->contract?->status) === $status)>{{ __('statuses.'.$status) }}</option>
@@ -249,6 +253,60 @@
                 </div>
             </section>
         </div>
+
+        @if($previewDate !== null)
+            <section class="resource-table" id="contract-preview" aria-labelledby="contract-preview-title">
+                <div class="resource-table__header">
+                    <div><h2 id="contract-preview-title">{{ __('Aperçu du contrat avant signature') }}</h2><p>{{ __('Vérifiez les montants et échéances avant d’enregistrer le contrat comme signé.') }}</p></div>
+                </div>
+                <div class="form-section__body">
+                    <form method="GET" action="{{ route('subscriptions.show', $subscription) }}#contract-preview" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                        <label class="form-field">
+                            <span class="form-field__label">{{ __('Date prévue de signature') }}</span>
+                            <input class="form-control" type="date" name="preview_date" value="{{ old('preview_date', $previewDate) }}" required>
+                            @error('preview_date')<span class="form-field__error">{{ $message }}</span>@enderror
+                        </label>
+                        <button class="btn btn-outline-secondary resource-button" type="submit">{{ __('Actualiser l’aperçu') }}</button>
+                    </form>
+                    <dl class="detail-grid mb-0">
+                        <div><dt>{{ __('Prix de la parcelle') }}</dt><dd>{{ number_format((float) $subscription->contract_total, 2, ',', ' ') }} USD</dd></div>
+                        <div><dt>{{ __('Déjà encaissé sur la parcelle') }}</dt><dd>{{ number_format((float) $subscription->amount_paid, 2, ',', ' ') }} USD</dd></div>
+                        <div><dt>{{ __('Solde de la parcelle') }}</dt><dd>{{ number_format((float) $subscription->balance, 2, ',', ' ') }} USD</dd></div>
+                        @if($subscription->duration_months > 0)
+                            <div><dt>{{ __('Échéancier de la parcelle') }}</dt><dd>{{ __(':count mois', ['count' => $subscription->duration_months]) }} · {{ number_format((float) $subscription->monthly_amount, 2, ',', ' ') }} USD/{{ __('mois') }}</dd></div>
+                        @endif
+                        @if($nextInstallment)
+                            <div><dt>{{ __('Prochaine échéance de la parcelle') }}</dt><dd>{{ $nextInstallment->due_date->format('d/m/Y') }} · {{ number_format((float) $nextInstallment->balance, 2, ',', ' ') }} USD</dd></div>
+                        @endif
+                        <div><dt>{{ __('Paiement de l’aménagement') }}</dt><dd>{{ $subscription->development_payment_mode === 'monthly' ? __('Mensualités sur 36 mois') : __('Montant total') }}</dd></div>
+                        @if($contractPreview !== [])
+                            <div><dt>{{ __('Total estimé des frais à la signature') }}</dt><dd>{{ number_format(array_sum(array_column($contractPreview, 'total_cents')) / 100, 2, ',', ' ') }} USD</dd></div>
+                        @endif
+                    </dl>
+                    @if($contractPreviewError)
+                        <p class="form-field__error mt-3 mb-0" role="alert">{{ $contractPreviewError }}</p>
+                    @endif
+                </div>
+                @if($contractPreview !== [])
+                    <div class="table-responsive">
+                        <table class="table resource-data-table align-middle mb-0">
+                            <thead><tr><th>{{ __('Frais') }}</th><th>{{ __('Échéance') }}</th><th class="text-end">{{ __('Montant par échéance') }}</th><th class="text-end">{{ __('Total') }}</th></tr></thead>
+                            <tbody>
+                                @foreach($contractPreview as $line)
+                                    <tr>
+                                        <td><strong>{{ $line['type']->name }}</strong>@if($line['count'] > 1)<small class="resource-cell-note">{{ __(':count mensualités', ['count' => $line['count']]) }}</small>@endif</td>
+                                        <td>{{ $line['first_due']->format('d/m/Y') }}@if($line['count'] > 1) – {{ $line['last_due']->format('d/m/Y') }}@endif</td>
+                                        <td class="text-end">{{ number_format((float) $line['amount'], 2, ',', ' ') }} USD</td>
+                                        <td class="text-end">{{ number_format($line['total_cents'] / 100, 2, ',', ' ') }} USD</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="resource-heading__description px-3 py-2 mb-0">{{ __('Le bornage est facturé séparément lorsqu’il est réalisé.') }}</p>
+                @endif
+            </section>
+        @endif
 
         <section class="resource-table" aria-labelledby="ancillary-fees-title">
             <div class="resource-table__header">

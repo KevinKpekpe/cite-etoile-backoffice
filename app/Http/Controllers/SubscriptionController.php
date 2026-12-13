@@ -17,6 +17,7 @@ use App\Services\SubscriptionAllocation;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -140,7 +141,7 @@ class SubscriptionController extends Controller
         return redirect()->route('subscriptions.show', $subscription)->with('status', __('Souscription créée.'));
     }
 
-    public function show(Subscription $subscription, AncillaryFeeService $fees): View
+    public function show(Request $request, Subscription $subscription, AncillaryFeeService $fees): View
     {
         $fees->syncOverdueStatuses();
         $subscription->load(['customer', 'plot.avenue.neighborhood', 'paymentPlan', 'contract', 'installments', 'payments.ancillaryFee', 'payments.receipt', 'receipts', 'ancillaryFees' => fn ($query) => $query->with('payments.receipt')->orderBy('due_date')->orderBy('id')]);
@@ -150,13 +151,31 @@ class SubscriptionController extends Controller
             ->sortBy('due_date')
             ->first();
 
-        $canRecordRefund = request()->user()->can('payments.cancel')
+        $canRecordRefund = $request->user()->can('payments.cancel')
             && in_array($subscription->commercial_status, ['cancelled', 'terminated'], true);
         $refundableAmounts = $canRecordRefund ? $subscription->refundableAmounts() : [];
         if ($canRecordRefund) {
             $subscription->load(['refunds' => fn ($query) => $query->latest('refunded_on')->latest('id')]);
         }
 
-        return view('subscriptions.show', compact('subscription', 'nextInstallment', 'canRecordRefund', 'refundableAmounts'));
+        $previewDate = null;
+        $contractPreview = [];
+        $contractPreviewError = null;
+        $hasRecordedContractFees = $subscription->ancillaryFees->whereIn('fee_type', AncillaryFeeType::CONTRACT_CODES)->isNotEmpty();
+        if ($request->user()->can('subscriptions.update')
+            && ! in_array($subscription->commercial_status, ['cancelled', 'terminated'], true)
+            && $subscription->contract?->status !== 'signed' && ! $hasRecordedContractFees) {
+            $validated = $request->validate(['preview_date' => ['nullable', 'date_format:Y-m-d']]);
+            $draftDate = $subscription->contract?->signed_at;
+            $previewDate = $validated['preview_date'] ?? CarbonImmutable::parse($draftDate ?? 'today')->toDateString();
+
+            try {
+                $contractPreview = $fees->contractFeeSchedule($subscription, CarbonImmutable::parse($previewDate));
+            } catch (ValidationException $exception) {
+                $contractPreviewError = $exception->errors()['contract_fees'][0];
+            }
+        }
+
+        return view('subscriptions.show', compact('subscription', 'nextInstallment', 'canRecordRefund', 'refundableAmounts', 'previewDate', 'contractPreview', 'contractPreviewError'));
     }
 }

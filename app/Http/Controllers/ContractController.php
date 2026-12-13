@@ -3,15 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreContractRequest;
+use App\Models\AncillaryFeeType;
 use App\Models\AuditLog;
 use App\Models\Contract;
 use App\Models\Subscription;
 use App\Services\AncillaryFeeService;
 use App\Services\ReferenceGenerator;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -27,11 +30,25 @@ class ContractController extends Controller
 
         try {
             $contract = DB::transaction(function () use ($subscription, $attributes, $references, $fees): Contract {
+                $subscription = Subscription::query()->lockForUpdate()->findOrFail($subscription->id);
+                $existing = $subscription->contract()->first();
+                $hasRecordedFees = $existing?->signed_at !== null
+                    && $subscription->ancillaryFees()->whereIn('fee_type', AncillaryFeeType::CONTRACT_CODES)->exists();
+
+                if ($hasRecordedFees) {
+                    if (isset($attributes['signed_at']) && ! CarbonImmutable::parse($attributes['signed_at'])->isSameDay($existing->signed_at)) {
+                        throw ValidationException::withMessages(['signed_at' => __('La date de signature est figée depuis la génération des frais.')]);
+                    }
+                    $attributes['signed_at'] = $existing->signed_at;
+                }
+
                 $contract = Contract::query()->updateOrCreate(
                     ['subscription_id' => $subscription->id],
-                    [...$attributes, 'contract_number' => Contract::query()->where('subscription_id', $subscription->id)->value('contract_number') ?? $references->generate(Contract::class, 'contract_number', 'contract', 'CTR')],
+                    [...$attributes, 'contract_number' => $existing->contract_number ?? $references->generate(Contract::class, 'contract_number', 'contract', 'CTR')],
                 );
-                $fees->createForSignedContract($contract);
+                if (! $hasRecordedFees) {
+                    $fees->createForSignedContract($contract);
+                }
 
                 return $contract;
             });
