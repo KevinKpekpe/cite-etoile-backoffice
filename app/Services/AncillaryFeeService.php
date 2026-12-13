@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 class AncillaryFeeService
@@ -24,7 +25,12 @@ class AncillaryFeeService
 
             $subscription = Subscription::query()->lockForUpdate()->findOrFail($contract->subscription_id);
             $signatureDate = CarbonImmutable::parse($contract->signed_at);
-            $cadastralDueDate = $this->cadastralDueDate($subscription);
+            $developmentType = AncillaryFeeType::query()->where('code', 'development')->first();
+            if ($developmentType === null) {
+                throw ValidationException::withMessages(['contract_fees' => __('Configurez le type de frais d’aménagement avant de signer le contrat.')]);
+            }
+            $development = $this->developmentTerms($subscription, $developmentType->pricing_options ?? []);
+            $cadastralDueDate = $this->cadastralDueDate($subscription, $development['cadastral_months_before_end'] ?? null);
 
             foreach (['cadastral_number', 'occupancy_certificate', 'registration_certificate'] as $typeCode) {
                 $type = AncillaryFeeType::query()->where('code', $typeCode)->firstOrFail();
@@ -34,8 +40,6 @@ class AncillaryFeeService
                 $this->createFeeOnce($subscription, $type, 1, $cadastralDueDate, $type->default_amount);
             }
 
-            $development = $this->developmentTerms($subscription);
-            $developmentType = AncillaryFeeType::query()->where('code', 'development')->firstOrFail();
             $firstDevelopmentDueDate = $signatureDate->addMonthsNoOverflow(1);
             $installmentCount = $subscription->development_payment_mode === 'monthly' ? 36 : 1;
 
@@ -117,31 +121,28 @@ class AncillaryFeeService
             ->update(['status' => 'overdue']);
     }
 
-    /** @return array{total: string, monthly: string} */
-    private function developmentTerms(Subscription $subscription): array
+    /**
+     * @param  array<string, mixed>  $pricing
+     * @return array{total: string, monthly: string, cadastral_months_before_end?: int}
+     */
+    private function developmentTerms(Subscription $subscription, array $pricing): array
     {
-        $option = match ($subscription->duration_months) {
-            0 => 'cash',
-            12 => 'one_year',
-            36 => 'three_years',
-            60 => 'five_years',
-            120 => 'ten_years',
-            default => throw new LogicException('La formule ne définit pas de frais d’aménagement.'),
-        };
-        $pricing = AncillaryFeeType::query()->where('code', 'development')->value('pricing_options');
+        $option = AncillaryFeeType::DEVELOPMENT_OPTIONS[$subscription->duration_months] ?? null;
+        $terms = $option === null ? null : ($pricing[$option] ?? null);
 
-        if (is_string($pricing)) {
-            $pricing = json_decode($pricing, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($terms) || ! isset($terms['total'], $terms['monthly'])) {
+            throw ValidationException::withMessages(['contract_fees' => __('Configurez les tarifs d’aménagement de cette formule avant de signer le contrat.')]);
         }
 
-        if (! is_array($pricing) || ! isset($pricing[$option]['total'], $pricing[$option]['monthly'])) {
-            throw new LogicException('Les montants d’aménagement de cette formule ne sont pas configurés.');
+        $result = ['total' => (string) $terms['total'], 'monthly' => (string) $terms['monthly']];
+        if (isset($terms['cadastral_months_before_end'])) {
+            $result['cadastral_months_before_end'] = (int) $terms['cadastral_months_before_end'];
         }
 
-        return $pricing[$option];
+        return $result;
     }
 
-    private function cadastralDueDate(Subscription $subscription): CarbonImmutable
+    private function cadastralDueDate(Subscription $subscription, ?int $configuredLead): CarbonImmutable
     {
         if ($subscription->duration_months === 0) {
             return CarbonImmutable::parse($subscription->subscription_date);
@@ -156,7 +157,8 @@ class AncillaryFeeService
             36 => 6,
             60 => 12,
             120 => 24,
-            default => throw new LogicException('La formule ne définit pas d’échéance cadastrale.'),
+            180, 240 => $configuredLead ?? throw ValidationException::withMessages(['contract_fees' => __('Configurez l’échéance cadastrale de cette formule avant de signer le contrat.')]),
+            default => throw ValidationException::withMessages(['contract_fees' => __('Cette formule ne définit pas d’échéance cadastrale.')]),
         };
 
         return CarbonImmutable::parse($subscription->expected_end_date)->subMonthsNoOverflow($monthsBeforeEnd);

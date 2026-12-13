@@ -28,6 +28,21 @@ it('creates configurable neighborhoods and avenues', function () {
     expect(Avenue::query()->firstOrFail()->neighborhood_id)->toBe($neighborhood->id);
 });
 
+it('refuses to delete an avenue with a plot in the trash and allows deleting an empty avenue', function () {
+    $avenue = Avenue::factory()->create();
+    $plot = Plot::factory()->for($avenue)->create();
+    $plot->delete();
+
+    $this->actingAs($this->admin)->delete(route('avenues.destroy', $avenue))
+        ->assertRedirect(route('avenues.index'))->assertSessionHas('error');
+    $this->assertModelExists($avenue);
+    $this->assertSoftDeleted($plot);
+
+    $emptyAvenue = Avenue::factory()->create();
+    $this->delete(route('avenues.destroy', $emptyAvenue))->assertRedirect(route('avenues.index'));
+    $this->assertModelMissing($emptyAvenue);
+});
+
 it('validates unique plot references and separate statuses', function () {
     $avenue = Avenue::factory()->create();
     $payload = ['plot_number' => 'P-001', 'reference' => 'LOT-UNIQUE', 'avenue_id' => $avenue->id, 'commercial_status' => 'available', 'financial_status' => 'unpaid', 'administrative_status' => 'not_started'];

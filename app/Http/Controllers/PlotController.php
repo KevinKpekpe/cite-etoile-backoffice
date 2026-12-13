@@ -57,8 +57,9 @@ class PlotController extends Controller
 
         $canRelease = ! $plot->trashed() && $plot->commercial_status !== 'available'
             && ! $plot->blockingSubscriptions()->exists() && $plot->hasClosedSubscriptionHistory();
+        $hasOutstandingRefunds = $canRelease && $plot->hasOutstandingRefunds();
 
-        return view('land.plots.show', compact('plot', 'history', 'canRelease'));
+        return view('land.plots.show', compact('plot', 'history', 'canRelease', 'hasOutstandingRefunds'));
     }
 
     public function edit(Plot $plot): View
@@ -109,6 +110,10 @@ class PlotController extends Controller
                 throw ValidationException::withMessages(['release_reason' => __('Cette parcelle ne peut pas être remise en vente par cette action.')]);
             }
 
+            if ($plot->hasOutstandingRefunds()) {
+                throw ValidationException::withMessages(['release_reason' => __('Enregistrez le remboursement intégral avant de remettre cette parcelle en vente.')]);
+            }
+
             $previousStatus = $plot->commercial_status;
             $plot->update(['commercial_status' => 'available']);
             $this->audit($request, 'plot.released', $plot, ['commercial_status' => $previousStatus], [
@@ -124,10 +129,17 @@ class PlotController extends Controller
     {
         abort_unless($request->user()?->can('plots.manage'), 403);
 
-        $plot->delete();
-        $this->audit($request, 'plot.deleted', $plot, $plot->only(['reference', 'plot_number']), null);
+        return DB::transaction(function () use ($request, $plot): RedirectResponse {
+            $plot = Plot::query()->lockForUpdate()->findOrFail($plot->id);
+            if ($plot->blockingSubscriptions()->exists()) {
+                return back()->with('error', __('Cette parcelle possède une souscription en attente, active ou suspendue et ne peut pas être placée en corbeille.'));
+            }
 
-        return redirect()->route('plots.index')->with('status', __('Parcelle placée en corbeille.'));
+            $plot->delete();
+            $this->audit($request, 'plot.deleted', $plot, $plot->only(['reference', 'plot_number']), null);
+
+            return redirect()->route('plots.index')->with('status', __('Parcelle placée en corbeille.'));
+        });
     }
 
     public function trashed(Request $request): View

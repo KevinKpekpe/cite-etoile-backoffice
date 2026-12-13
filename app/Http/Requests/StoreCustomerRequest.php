@@ -37,6 +37,7 @@ class StoreCustomerRequest extends FormRequest
             // Souscription initiale optionnelle
             'plot_id' => ['nullable', 'integer', 'exists:plots,id'],
             'payment_plan_id' => ['nullable', 'integer', 'exists:payment_plans,id', 'required_with:plot_id'],
+            'development_payment_mode' => ['nullable', 'in:total,monthly'],
             'subscription_date' => ['nullable', 'date'],
             'start_date' => ['nullable', 'date'],
             'deposit' => ['nullable', 'numeric', 'min:1'],

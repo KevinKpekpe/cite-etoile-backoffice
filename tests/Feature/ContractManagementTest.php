@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AncillaryFee;
+use App\Models\AncillaryFeeType;
 use App\Models\Contract;
 use App\Models\Role;
 use App\Models\Subscription;
@@ -42,6 +43,34 @@ it('requires a signature date before marking a contract signed', function () {
     $this->assertDatabaseCount('contracts', 0);
     $this->assertDatabaseCount('ancillary_fees', 0);
 });
+
+it('requires configured long term fees and uses them when signing the contract', function (int $duration, string $option) {
+    Storage::fake('local');
+    $this->seed([RoleSeeder::class, PermissionSeeder::class]);
+    $admin = User::factory()->create();
+    $admin->roles()->attach(Role::query()->where('name', 'admin')->firstOrFail());
+    $subscription = Subscription::factory()->create([
+        'duration_months' => $duration, 'expected_end_date' => '2046-01-31', 'development_payment_mode' => 'total',
+    ]);
+    $url = route('subscriptions.contract.store', $subscription);
+    $signature = ['status' => 'signed', 'signed_at' => '2026-01-31'];
+
+    $this->actingAs($admin)->post($url, [...$signature, 'document' => UploadedFile::fake()->create('contrat.pdf', 50, 'application/pdf')])
+        ->assertSessionHasErrors('contract_fees');
+    $this->assertDatabaseCount('contracts', 0);
+    $this->assertDatabaseCount('ancillary_fees', 0);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+
+    $feeType = AncillaryFeeType::query()->where('code', 'development')->firstOrFail();
+    $this->put(route('ancillary-fee-types.update', $feeType), [
+        'name' => $feeType->name,
+        'pricing_options' => [...$feeType->pricing_options, $option => ['total' => '900.00', 'monthly' => '25.00', 'cadastral_months_before_end' => 30]],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post($url, $signature)->assertRedirect()->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('ancillary_fees', ['subscription_id' => $subscription->id, 'fee_type' => 'development', 'amount_due' => '900.00', 'due_date' => '2026-02-28']);
+    $this->assertDatabaseHas('ancillary_fees', ['subscription_id' => $subscription->id, 'fee_type' => 'cadastral_number', 'due_date' => '2043-07-31']);
+})->with([[180, 'fifteen_years'], [240, 'twenty_years']]);
 
 it('rejects non PDF contract documents', function () {
     Storage::fake('local');

@@ -2,6 +2,7 @@
 
 use App\Models\Plot;
 use App\Models\Role;
+use App\Models\Subscription;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -27,6 +28,16 @@ test('authorized user can soft delete plot', function () {
     expect(Plot::find($plot->id))->toBeNull()
         ->and(Plot::withTrashed()->find($plot->id))->not->toBeNull();
 });
+
+test('a blocking subscription prevents moving a plot to the trash', function (string $status) {
+    $plot = Plot::factory()->create(['commercial_status' => 'available']);
+    Subscription::factory()->for($plot)->create(['commercial_status' => $status]);
+
+    $this->actingAs($this->admin)->from(route('plots.show', $plot))->delete(route('plots.destroy', $plot))
+        ->assertRedirect(route('plots.show', $plot))->assertSessionHas('error');
+
+    $this->assertNotSoftDeleted($plot);
+})->with(['pending', 'active', 'suspended']);
 
 test('trashed plots page can be rendered', function () {
     $plot = Plot::factory()->create();

@@ -109,10 +109,10 @@ it('retains the plot, payment and receipt when a paid subscription is terminated
     $this->actingAs($this->commercial)->patch($releaseUrl, ['release_reason' => 'Dossier vérifié', 'release_confirmed' => '1'])->assertForbidden();
 
     $this->actingAs($admin)->patch($releaseUrl, ['release_reason' => 'Dossier vérifié', 'release_confirmed' => '1'])
-        ->assertRedirect(route('plots.show', $plot));
+        ->assertSessionHasErrors('release_reason');
 
-    expect($plot->refresh()->commercial_status)->toBe('available');
-    $this->assertDatabaseHas('audit_logs', ['action' => 'plot.released', 'entity_id' => $plot->id, 'user_id' => $admin->id]);
+    expect($plot->refresh()->commercial_status)->toBe('subscribed');
+    $this->assertDatabaseMissing('audit_logs', ['action' => 'plot.released', 'entity_id' => $plot->id]);
     $this->assertModelExists($payment);
     $this->assertModelExists($receipt);
 });

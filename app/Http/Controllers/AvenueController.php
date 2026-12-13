@@ -8,6 +8,7 @@ use App\Models\Neighborhood;
 use App\Services\ReferenceGenerator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 
 class AvenueController extends Controller
 {
@@ -52,10 +53,16 @@ class AvenueController extends Controller
 
     public function destroy(Avenue $avenue): RedirectResponse
     {
-        abort_if($avenue->plots()->exists(), 409, __('Cette avenue contient des parcelles.'));
-        $avenue->delete();
+        return DB::transaction(function () use ($avenue): RedirectResponse {
+            $avenue = Avenue::query()->lockForUpdate()->findOrFail($avenue->id);
+            if ($avenue->plots()->withTrashed()->exists()) {
+                return redirect()->route('avenues.index')->with('error', __('Cette avenue contient encore des parcelles, éventuellement en corbeille.'));
+            }
 
-        return redirect()->route('avenues.index')->with('status', __('Avenue supprimée.'));
+            $avenue->delete();
+
+            return redirect()->route('avenues.index')->with('status', __('Avenue supprimée.'));
+        });
     }
 
     private function form(Avenue $avenue): View

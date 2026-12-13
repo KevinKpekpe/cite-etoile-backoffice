@@ -63,6 +63,31 @@ class Subscription extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** @return HasMany<SubscriptionRefund, $this> */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(SubscriptionRefund::class);
+    }
+
+    /** @return array<string, int> Remaining refundable amounts in cents, by currency. */
+    public function refundableAmounts(): array
+    {
+        $paid = $this->payments()->where('status', 'validated')
+            ->selectRaw('currency, SUM(amount) AS total')->groupBy('currency')->pluck('total', 'currency');
+        $refunded = $this->refunds()
+            ->selectRaw('currency, SUM(amount) AS total')->groupBy('currency')->pluck('total', 'currency');
+
+        $remaining = [];
+        foreach ($paid as $currency => $total) {
+            $cents = (int) round((float) $total * 100) - (int) round((float) $refunded->get($currency, 0) * 100);
+            if ($cents > 0) {
+                $remaining[$currency] = $cents;
+            }
+        }
+
+        return $remaining;
+    }
+
     /** @return HasMany<Receipt, $this> */
     public function receipts(): HasMany
     {

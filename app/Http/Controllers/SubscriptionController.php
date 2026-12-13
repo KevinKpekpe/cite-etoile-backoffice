@@ -76,7 +76,7 @@ class SubscriptionController extends Controller
             'paymentPlans' => PaymentPlan::query()->where('active', true)->where(fn ($query) => $query->whereNull('valid_from')->orWhere('valid_from', '<=', $today))->where(fn ($query) => $query->whereNull('valid_until')->orWhere('valid_until', '>=', $today))->orderBy('total_price')->get(),
             'preselectedCustomer' => $preselectedCustomer,
             'preselectedPlot' => $preselectedPlot,
-            'developmentPricingOptions' => AncillaryFeeType::query()->where('code', 'development')->firstOrFail()->pricing_options,
+            'developmentPricingOptions' => AncillaryFeeType::query()->where('code', 'development')->value('pricing_options') ?? [],
         ]);
     }
 
@@ -150,6 +150,13 @@ class SubscriptionController extends Controller
             ->sortBy('due_date')
             ->first();
 
-        return view('subscriptions.show', compact('subscription', 'nextInstallment'));
+        $canRecordRefund = request()->user()->can('payments.cancel')
+            && in_array($subscription->commercial_status, ['cancelled', 'terminated'], true);
+        $refundableAmounts = $canRecordRefund ? $subscription->refundableAmounts() : [];
+        if ($canRecordRefund) {
+            $subscription->load(['refunds' => fn ($query) => $query->latest('refunded_on')->latest('id')]);
+        }
+
+        return view('subscriptions.show', compact('subscription', 'nextInstallment', 'canRecordRefund', 'refundableAmounts'));
     }
 }

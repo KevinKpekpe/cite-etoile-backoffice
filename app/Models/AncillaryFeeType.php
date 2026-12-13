@@ -12,6 +12,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['code', 'name', 'default_amount', 'pricing_options', 'is_system'])]
 class AncillaryFeeType extends Model
 {
+    public const array DEVELOPMENT_OPTIONS = [
+        0 => 'cash', 12 => 'one_year', 36 => 'three_years', 60 => 'five_years',
+        120 => 'ten_years', 180 => 'fifteen_years', 240 => 'twenty_years',
+    ];
+
     /** @return HasMany<AncillaryFee, $this> */
     public function fees(): HasMany
     {

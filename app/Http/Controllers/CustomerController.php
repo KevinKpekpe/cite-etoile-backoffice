@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
 use App\Mail\UserCredentialsMail;
+use App\Models\AncillaryFeeType;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\PaymentPlan;
@@ -75,6 +76,7 @@ class CustomerController extends Controller
         $today = now()->toDateString();
 
         return view('customers.create', [
+            'developmentPricingOptions' => AncillaryFeeType::query()->where('code', 'development')->value('pricing_options') ?? [],
             'agents' => $this->agents(),
             'plots' => Plot::query()->assignable()->with('avenue.neighborhood')->orderBy('reference')->get(),
             'paymentPlans' => PaymentPlan::query()->where('active', true)
@@ -173,6 +175,7 @@ class CustomerController extends Controller
                     'monthly_amount' => $plan->monthly_amount,
                     'includes_construction' => $plan->includes_construction,
                     'duration_months' => $plan->duration_months,
+                    'development_payment_mode' => $request->validated('development_payment_mode') ?? 'monthly',
                     'commercial_status' => 'pending',
                     'created_by' => $request->user()->id,
                 ]);

@@ -43,7 +43,8 @@
                             <select name="payment_plan_id" id="payment_plan_id" class="form-select" data-plan-select>
                                 <option value="">{{ __("Choisir une formule") }}</option>
                                 @foreach($paymentPlans as $plan)
-                                    <option value="{{ $plan->id }}" data-duration="{{ $plan->duration_months }}" data-price="{{ $plan->total_price }}" data-monthly="{{ $plan->monthly_amount }}" @selected(old('payment_plan_id') == $plan->id)>
+                                    @php($developmentPrice = $developmentPricingOptions[\App\Models\AncillaryFeeType::DEVELOPMENT_OPTIONS[$plan->duration_months] ?? ''] ?? [])
+                                    <option value="{{ $plan->id }}" data-duration="{{ $plan->duration_months }}" data-price="{{ $plan->total_price }}" data-monthly="{{ $plan->monthly_amount }}" data-development-total="{{ $developmentPrice['total'] ?? '' }}" data-development-monthly="{{ $developmentPrice['monthly'] ?? '' }}" @selected(old('payment_plan_id') == $plan->id)>
                                         {{ $plan->name }} — {{ number_format((float) $plan->total_price, 2, ',', ' ') }} USD
                                     </option>
                                 @endforeach
@@ -51,6 +52,7 @@
                             @error('payment_plan_id')<span class="form-field__error">{{ $message }}</span>@enderror
                         </label>
 
+                        <x-development-payment-choice />
                         <div class="form-plan-summary form-grid__wide hidden" data-plan-summary><span data-plan-summary-text></span></div>
 
                         <x-auth-input name="subscription_date" :label="__('Date de souscription')" type="date" :value="old('subscription_date', now()->toDateString())" />

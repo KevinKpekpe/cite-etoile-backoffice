@@ -42,6 +42,7 @@ use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SubscriptionRefundController;
 use App\Http\Controllers\SubscriptionStatusController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VerifyReceiptController;
@@ -138,6 +139,8 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/subscriptions', [SubscriptionController::class, 'store'])->middleware('can:subscriptions.create')->name('subscriptions.store');
         Route::get('/subscriptions/{subscription}', [SubscriptionController::class, 'show'])->middleware('can:subscriptions.view')->name('subscriptions.show');
         Route::patch('/subscriptions/{subscription}/status', SubscriptionStatusController::class)->middleware('can:subscriptions.update')->name('subscriptions.status');
+        Route::post('/subscriptions/{subscription}/refunds', [SubscriptionRefundController::class, 'store'])->middleware('can:subscriptions.view', 'can:payments.cancel')->name('subscriptions.refunds.store');
+        Route::get('/subscriptions/{subscription}/refunds/{refund}/proof', [SubscriptionRefundController::class, 'download'])->whereNumber('refund')->middleware('can:subscriptions.view', 'can:payments.cancel')->name('subscriptions.refunds.proof');
         Route::post('/subscriptions/{subscription}/contract', [ContractController::class, 'store'])->middleware('can:subscriptions.update')->name('subscriptions.contract.store');
         Route::get('/subscriptions/{subscription}/contract/{contract}', [ContractController::class, 'download'])->middleware('can:documents.download')->withoutScopedBindings()->name('subscriptions.contract.download');
         Route::get('/subscriptions/{subscription}/installments', [InstallmentController::class, 'index'])->middleware('can:installments.view')->name('subscriptions.installments.index');

@@ -112,7 +112,12 @@ class PaymentService
                 return $existing;
             }
 
-            $fee = AncillaryFee::query()->lockForUpdate()->with('subscription')->findOrFail($fee->id);
+            $subscription = Subscription::query()->lockForUpdate()->findOrFail($fee->subscription_id);
+            if (in_array($subscription->commercial_status, ['cancelled', 'terminated'], true)) {
+                throw ValidationException::withMessages(['amount' => __('Cette souscription est clôturée. Aucun paiement n’est possible.')]);
+            }
+
+            $fee = AncillaryFee::query()->lockForUpdate()->findOrFail($fee->id);
             $amountCents = $this->toCents($data['amount']);
             $balanceCents = $this->toCents($fee->balance);
 
@@ -135,7 +140,7 @@ class PaymentService
             $payment = Payment::query()->create([
                 ...$data,
                 'payment_reference' => $this->references->generate(Payment::class, 'payment_reference', 'payment', 'PAY'),
-                'customer_id' => $fee->subscription->customer_id,
+                'customer_id' => $subscription->customer_id,
                 'subscription_id' => $fee->subscription_id,
                 'ancillary_fee_id' => $fee->id,
                 'status' => 'validated',
@@ -169,6 +174,9 @@ class PaymentService
             }
 
             $subscription = Subscription::query()->lockForUpdate()->findOrFail($payment->subscription_id);
+            if ($subscription->refunds()->where('currency', $payment->currency)->exists()) {
+                throw ValidationException::withMessages(['reason' => __('Un remboursement a déjà été enregistré dans cette devise.')]);
+            }
 
             if ($payment->ancillary_fee_id !== null) {
                 $fee = AncillaryFee::query()->lockForUpdate()->findOrFail($payment->ancillary_fee_id);

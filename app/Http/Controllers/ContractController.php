@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class ContractController extends Controller
 {
@@ -24,15 +25,22 @@ class ContractController extends Controller
             $attributes['document_path'] = $request->file('document')->store("subscriptions/{$subscription->id}/contracts", 'local');
         }
 
-        $contract = DB::transaction(function () use ($subscription, $attributes, $references, $fees): Contract {
-            $contract = Contract::query()->updateOrCreate(
-                ['subscription_id' => $subscription->id],
-                [...$attributes, 'contract_number' => Contract::query()->where('subscription_id', $subscription->id)->value('contract_number') ?? $references->generate(Contract::class, 'contract_number', 'contract', 'CTR')],
-            );
-            $fees->createForSignedContract($contract);
+        try {
+            $contract = DB::transaction(function () use ($subscription, $attributes, $references, $fees): Contract {
+                $contract = Contract::query()->updateOrCreate(
+                    ['subscription_id' => $subscription->id],
+                    [...$attributes, 'contract_number' => Contract::query()->where('subscription_id', $subscription->id)->value('contract_number') ?? $references->generate(Contract::class, 'contract_number', 'contract', 'CTR')],
+                );
+                $fees->createForSignedContract($contract);
 
-            return $contract;
-        });
+                return $contract;
+            });
+        } catch (Throwable $exception) {
+            if (is_string($attributes['document_path'] ?? null)) {
+                Storage::disk('local')->delete($attributes['document_path']);
+            }
+            throw $exception;
+        }
         AuditLog::query()->create(['user_id' => $request->user()->id, 'action' => 'contract.saved', 'entity_type' => Contract::class, 'entity_id' => $contract->id, 'new_values' => ['subscription_id' => $subscription->id, 'status' => $contract->status], 'ip_address' => $request->ip(), 'user_agent' => $request->userAgent()]);
 
         return back()->with('status', __('Dossier contrat enregistré.'));

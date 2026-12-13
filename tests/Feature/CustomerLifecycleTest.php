@@ -442,6 +442,7 @@ it('creates customer and initial subscription seamlessly from customer store for
             'status' => 'active',
             'plot_id' => $plot->id,
             'payment_plan_id' => $plan->id,
+            'development_payment_mode' => 'total',
             'subscription_date' => now()->toDateString(),
             'start_date' => now()->toDateString(),
             'deposit' => '500.00',
@@ -455,6 +456,7 @@ it('creates customer and initial subscription seamlessly from customer store for
     $response->assertRedirect(route('payments.show', $payment));
 
     expect($subscription->commercial_status)->toBe('active')
+        ->and($subscription->development_payment_mode)->toBe('total')
         ->and($plot->refresh()->commercial_status)->toBe('subscribed')
         ->and((float) $subscription->amount_paid)->toBe(500.0);
 });

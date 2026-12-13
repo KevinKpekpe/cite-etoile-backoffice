@@ -14,7 +14,7 @@
 
     <div class="customer-record">
 
-        @if($subscription->financial_status === 'paid' || $subscription->commercial_status === 'completed')
+        @if(!in_array($subscription->commercial_status, ['cancelled', 'terminated'], true) && ($subscription->financial_status === 'paid' || $subscription->commercial_status === 'completed'))
             <div class="record-alert record-alert--success">
                 <div><strong>{{ __("Souscription soldée") }}</strong><p>{{ __("Tous les paiements ont été reçus. Aucun encaissement supplémentaire n’est possible.") }}</p></div>
             </div>
@@ -66,6 +66,89 @@
                 @endif
             </div>
         </header>
+
+        @if(in_array($subscription->commercial_status, ['active', 'suspended'], true))
+            @can('subscriptions.update')
+                @can('subscriptions.cancel')
+                    <form method="POST" action="{{ route('subscriptions.status', $subscription) }}" data-confirm="{{ __('Confirmer la résiliation de cette souscription ?') }}" class="mb-3">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="commercial_status" value="terminated">
+                        <button class="btn btn-outline-danger resource-button" type="submit">{{ __('Résilier la souscription') }}</button>
+                        @error('commercial_status')<span class="form-field__error" role="alert">{{ $message }}</span>@enderror
+                    </form>
+                @endcan
+            @endcan
+        @endif
+
+        @if($canRecordRefund && ($refundableAmounts !== [] || $subscription->refunds->isNotEmpty()))
+            <section class="form-section" id="subscription-refunds">
+                <div class="form-section__header">
+                    <div><h2>{{ __('Remboursement du client') }}</h2><p>{{ __('Enregistrez ici un remboursement déjà versé au client.') }}</p></div>
+                </div>
+                <div class="form-section__body">
+                    @foreach($subscription->refunds as $refund)
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <strong>{{ number_format((float) $refund->amount, 2, ',', ' ') }} {{ $refund->currency }}</strong>
+                            <span>{{ $refund->refunded_on->format('d/m/Y') }} · {{ __('payment_methods.'.$refund->method) }} · {{ $refund->reference }}</span>
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('subscriptions.refunds.proof', [$subscription, $refund]) }}">{{ __('Télécharger le justificatif') }}</a>
+                        </div>
+                    @endforeach
+
+                    @if($refundableAmounts !== [])
+                        <form method="POST" action="{{ route('subscriptions.refunds.store', $subscription) }}#subscription-refunds" enctype="multipart/form-data">
+                            @csrf
+                            <div class="form-grid form-grid--three">
+                                <label class="form-field">
+                                    <span class="form-field__label">{{ __('Devise et solde remboursable') }}</span>
+                                    <select class="form-select" name="refund_currency" required>
+                                        @foreach($refundableAmounts as $currency => $amount)
+                                            <option value="{{ $currency }}" @selected(old('refund_currency') === $currency)>{{ $currency }} · {{ number_format($amount / 100, 2, ',', ' ') }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('refund_currency')<span class="form-field__error">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="form-field">
+                                    <span class="form-field__label">{{ __('Montant remboursé') }}</span>
+                                    <input class="form-control" type="number" name="refund_amount" min="0.01" step="0.01" value="{{ old('refund_amount', count($refundableAmounts) === 1 ? number_format(reset($refundableAmounts) / 100, 2, '.', '') : '') }}" required>
+                                    @error('refund_amount')<span class="form-field__error">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="form-field">
+                                    <span class="form-field__label">{{ __('Date du remboursement') }}</span>
+                                    <input class="form-control" type="date" name="refunded_on" value="{{ old('refunded_on', now()->toDateString()) }}" required>
+                                    @error('refunded_on')<span class="form-field__error">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="form-field">
+                                    <span class="form-field__label">{{ __('Mode de paiement') }}</span>
+                                    <select class="form-select" name="refund_method" required>
+                                        @foreach(\App\Models\SubscriptionRefund::METHODS as $method)
+                                            <option value="{{ $method }}" @selected(old('refund_method') === $method)>{{ __('payment_methods.'.$method) }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('refund_method')<span class="form-field__error">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="form-field">
+                                    <span class="form-field__label">{{ __('Référence du remboursement') }}</span>
+                                    <input class="form-control" name="refund_reference" maxlength="150" value="{{ old('refund_reference') }}" required>
+                                    @error('refund_reference')<span class="form-field__error">{{ $message }}</span>@enderror
+                                </label>
+                                <label class="form-field">
+                                    <span class="form-field__label">{{ __('Justificatif du remboursement') }}</span>
+                                    <input class="form-control" type="file" name="refund_proof" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+                                    @error('refund_proof')<span class="form-field__error">{{ $message }}</span>@enderror
+                                </label>
+                            </div>
+                            <div class="form-actions"><button class="btn btn-app-primary" type="submit">{{ __('Enregistrer le remboursement') }}</button></div>
+                        </form>
+                    @elseif($subscription->plot && $subscription->plot->commercial_status !== 'available')
+                        @can('plots.manage')
+                            @can('subscriptions.cancel')
+                                <a class="btn btn-outline-secondary" href="{{ route('plots.show', $subscription->plot) }}#plot-release">{{ __('Vérifier la remise en vente') }}</a>
+                            @endcan
+                        @endcan
+                    @endif
+                </div>
+            </section>
+        @endif
         @if($subscription->includes_construction)
             <div class="resource-heading__actions"><a class="btn btn-outline" href="{{ route('construction.index', $subscription) }}"><i class="bi bi-building" aria-hidden="true"></i>{{ __('construction.title') }}</a></div>
         @endif
@@ -150,12 +233,13 @@
                     @endif
 
                     @can('subscriptions.update')
+                        @error('contract_fees')<p class="form-field__error" role="alert">{{ $message }}</p>@enderror
                         <form method="POST" enctype="multipart/form-data" action="{{ route('subscriptions.contract.store', $subscription) }}" class="record-upload">
                             @csrf
-                            <input type="date" name="signed_at" value="{{ $subscription->contract?->signed_at?->format('Y-m-d') }}" class="form-control" aria-:label="__('Date de signature')">
+                            <input type="date" name="signed_at" value="{{ old('signed_at', $subscription->contract?->signed_at?->format('Y-m-d')) }}" class="form-control" aria-label="{{ __('Date de signature') }}">
                             <select name="status" class="form-select" aria-label="Statut du contrat">
                                 @foreach(['draft', 'signed', 'cancelled', 'archived'] as $status)
-                                    <option value="{{ $status }}" @selected($subscription->contract?->status === $status)>{{ __('statuses.'.$status) }}</option>
+                                    <option value="{{ $status }}" @selected(old('status', $subscription->contract?->status) === $status)>{{ __('statuses.'.$status) }}</option>
                                 @endforeach
                             </select>
                             <input type="file" name="document" accept=".pdf" class="form-control" aria-label="Document PDF">

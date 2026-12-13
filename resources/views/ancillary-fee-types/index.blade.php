@@ -22,9 +22,15 @@
                             <td><strong>{{ $feeType->name }}</strong>@if($feeType->is_system)<small class="d-block text-muted">{{ __("Type métier requis") }}</small>@endif</td>
                             <td>
                                 @if($feeType->code === 'development')
-                                    @foreach(['cash' => 'Comptant', 'one_year' => '1 an', 'three_years' => '3 ans', 'five_years' => '5 ans', 'ten_years' => '10 ans'] as $option => $label)
+                                    @foreach(['cash' => 'Comptant', 'one_year' => '1 an', 'three_years' => '3 ans', 'five_years' => '5 ans', 'ten_years' => '10 ans', 'fifteen_years' => '15 ans', 'twenty_years' => '20 ans'] as $option => $label)
                                         @php($pricing = $feeType->pricing_options[$option] ?? [])
-                                        <small class="d-block"><strong>{{ $label }} :</strong> {{ number_format((float) ($pricing['total'] ?? 0), 2, ',', ' ') }} USD total · {{ number_format((float) ($pricing['monthly'] ?? 0), 2, ',', ' ') }} USD/mois</small>
+                                        <small class="d-block"><strong>{{ $label }} :</strong>
+                                            @if(isset($pricing['total'], $pricing['monthly']))
+                                                {{ number_format((float) $pricing['total'], 2, ',', ' ') }} USD total · {{ number_format((float) $pricing['monthly'], 2, ',', ' ') }} USD/mois
+                                            @else
+                                                {{ __('Non configuré') }}
+                                            @endif
+                                        </small>
                                     @endforeach
                                 @else
                                     {{ $feeType->default_amount !== null ? number_format((float) $feeType->default_amount, 2, ',', ' ').' USD' : '—' }}

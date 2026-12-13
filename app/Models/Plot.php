@@ -45,6 +45,13 @@ class Plot extends Model
             ->exists();
     }
 
+    public function hasOutstandingRefunds(): bool
+    {
+        return $this->subscriptions()->whereIn('commercial_status', ['cancelled', 'terminated'])
+            ->whereHas('payments', fn (Builder $query): Builder => $query->where('status', 'validated'))
+            ->get()->contains(fn (Subscription $subscription): bool => $subscription->refundableAmounts() !== []);
+    }
+
     /** @param Builder<Plot> $query */
     #[Scope]
     protected function assignable(Builder $query, bool $includeReserved = false): void

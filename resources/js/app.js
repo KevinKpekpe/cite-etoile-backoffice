@@ -96,20 +96,27 @@ document.querySelectorAll('[data-plan-select]').forEach((select) => {
     const developmentMode = document.querySelector('[name=development_payment_mode]');
     const monthlyDevelopmentOption = developmentMode?.querySelector('option[value=monthly]');
     const totalDevelopmentOption = developmentMode?.querySelector('option[value=total]');
+    const missingDevelopmentNotice = developmentMode?.closest('label')?.querySelector('[data-development-missing]');
 
     const updatePlanSummary = () => {
         const option = select.options[select.selectedIndex];
+        if (!option) return;
         const duration = Number.parseInt(option.dataset.duration || '0', 10);
         const price = option.dataset.price;
         const monthly = option.dataset.monthly;
         const developmentTotal = option.dataset.developmentTotal;
         const developmentMonthly = option.dataset.developmentMonthly;
 
-        if (monthlyDevelopmentOption && developmentMonthly) {
-            monthlyDevelopmentOption.textContent = `Mensualités — ${developmentMonthly} USD pendant 36 mois`;
+        if (monthlyDevelopmentOption) {
+            const label = monthlyDevelopmentOption.dataset.label;
+            monthlyDevelopmentOption.textContent = developmentMonthly ? `${label} — ${developmentMonthly} USD` : label;
         }
-        if (totalDevelopmentOption && developmentTotal) {
-            totalDevelopmentOption.textContent = `Montant total — ${developmentTotal} USD`;
+        if (totalDevelopmentOption) {
+            const label = totalDevelopmentOption.dataset.label;
+            totalDevelopmentOption.textContent = developmentTotal ? `${label} — ${developmentTotal} USD` : label;
+        }
+        if (missingDevelopmentNotice) {
+            missingDevelopmentNotice.hidden = !option.value || Boolean(developmentTotal && developmentMonthly);
         }
 
         if (!summary || !summaryText || !price) {

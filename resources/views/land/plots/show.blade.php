@@ -11,7 +11,12 @@
         <header class="resource-heading"><div><p class="app-kicker">{{ $plot->reference }}</p><h1 class="resource-heading__title">Parcelle {{ $plot->plot_number }}</h1><p class="resource-heading__description">{{ $plot->avenue->neighborhood->name }} · {{ $plot->avenue->name }}</p></div><div class="resource-heading__actions">@if(! $plot->trashed()) @can('subscriptions.create') @if(in_array($plot->commercial_status, ['available', 'reserved'], true) && $plot->subscriptions->whereIn('commercial_status', \App\Models\Subscription::BLOCKING_STATUSES)->isEmpty())<a href="{{ route('subscriptions.create', ['plot_id' => $plot->id]) }}" class="btn btn-primary">{{ __("Créer une souscription") }}</a>@endif @endcan @can('plots.manage')<a href="{{ route('plots.edit', $plot) }}" class="btn btn-outline">{{ __("Modifier") }}</a><form method="POST" action="{{ route('plots.destroy', $plot) }}" data-confirm="Placer cette parcelle en corbeille ?">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit">{{ __("Corbeille") }}</button></form>@endcan @endif</div></header>
 
         @if($canRelease && auth()->user()->can('plots.manage') && auth()->user()->can('subscriptions.cancel'))
-            <section class="form-section">
+            @if($hasOutstandingRefunds)
+                <div class="record-alert record-alert--warning" id="plot-release">
+                    <div><strong>{{ __('Remise en vente en attente') }}</strong><p>{{ __('Enregistrez le remboursement intégral avant de remettre cette parcelle en vente.') }}</p></div>
+                </div>
+            @else
+            <section class="form-section" id="plot-release">
                 <div class="form-section__header"><div><h2>{{ __('Remettre en vente') }}</h2><p>{{ __('Vérifiez le dossier contractuel et financier avant de rendre la parcelle disponible.') }}</p></div></div>
                 <form method="POST" action="{{ route('plots.release', $plot) }}" class="form-section__body">
                     @csrf @method('PATCH')
@@ -28,6 +33,7 @@
                     <button class="btn btn-app-primary" type="submit">{{ __('Remettre en vente') }}</button>
                 </form>
             </section>
+            @endif
         @endif
         <div class="detail-sheet">
             <section class="detail-section"><div class="detail-section__heading"><p class="app-kicker">{{ __("Situation") }}</p><h2>{{ __("Informations de la parcelle") }}</h2></div><dl class="detail-grid"><div><dt>{{ __("Statut commercial") }}</dt><dd><span class="status-badge status-badge--{{ $plot->commercial_status }}">{{ $commercialLabels[$plot->commercial_status] ?? $plot->commercial_status }}</span></dd></div><div><dt>{{ __("Statut financier") }}</dt><dd>{{ $financialLabels[$plot->financial_status] ?? $plot->financial_status }}</dd></div><div><dt>{{ __("Statut administratif") }}</dt><dd>{{ $administrativeLabels[$plot->administrative_status] ?? $plot->administrative_status }}</dd></div><div><dt>{{ __("Superficie") }}</dt><dd>{{ $plot->surface_area ? number_format((float) $plot->surface_area, 2, ',', ' ').' m²' : 'Non renseignée' }}</dd></div><div><dt>{{ __("Dimensions") }}</dt><dd>{{ $plot->width && $plot->length ? $plot->width.' × '.$plot->length.' m' : 'Non renseignées' }}</dd></div><div><dt>{{ __("Prix de base") }}</dt><dd class="record-money">{{ $plot->base_price ? number_format((float) $plot->base_price, 2, ',', ' ').' USD' : 'Non renseigné' }}</dd></div></dl></section>

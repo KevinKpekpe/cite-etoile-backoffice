@@ -26,6 +26,8 @@
                                 'three_years' => 'Formule 3 ans',
                                 'five_years' => 'Formule 5 ans',
                                 'ten_years' => 'Formule 10 ans',
+                                'fifteen_years' => 'Formule 15 ans',
+                                'twenty_years' => 'Formule 20 ans',
                             ];
                         @endphp
                         <div class="form-grid__wide">
@@ -33,13 +35,18 @@
                             <p class="resource-heading__description">{{ __("Ces montants seront appliqués aux nouveaux contrats signés. Les frais déjà générés garderont leurs montants.") }}</p>
                             @foreach($developmentOptions as $option => $label)
                                 @php($optionPricing = $feeType->pricing_options[$option] ?? [])
+                                @php($longTerm = in_array($option, ['fifteen_years', 'twenty_years'], true))
                                 <section class="form-section mt-3">
                                     <div class="form-section__header"><span class="form-section__number">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span><div><h4>{{ $label }}</h4><p>{{ __("Le client peut choisir l’une de ces deux modalités.") }}</p></div></div>
                                     <div class="form-section__body"><div class="form-grid">
-                                        <x-auth-input name="pricing_options[{{ $option }}][total]" label="Montant total (USD)" type="number" min="0.01" step="0.01" :value="old('pricing_options.'.$option.'.total', $optionPricing['total'] ?? '')" required />
-                                        <x-auth-input name="pricing_options[{{ $option }}][monthly]" label="Montant mensuel (USD)" type="number" min="0.01" step="0.01" :value="old('pricing_options.'.$option.'.monthly', $optionPricing['monthly'] ?? '')" required />
-                                        @error('pricing_options.'.$option.'.total')<span class="form-field__error">{{ $message }}</span>@enderror
-                                        @error('pricing_options.'.$option.'.monthly')<span class="form-field__error">{{ $message }}</span>@enderror
+                                        <x-auth-input :name="'pricing_options['.$option.'][total]'" label="Montant total (USD)" type="number" min="0.01" step="0.01" :value="old('pricing_options.'.$option.'.total', $optionPricing['total'] ?? '')" :required="!$longTerm" />
+                                        <x-auth-input :name="'pricing_options['.$option.'][monthly]'" label="Montant mensuel (USD)" type="number" min="0.01" step="0.01" :value="old('pricing_options.'.$option.'.monthly', $optionPricing['monthly'] ?? '')" :required="!$longTerm" />
+                                        @foreach(['total', 'monthly', 'cadastral_months_before_end'] as $field)
+                                            @error('pricing_options.'.$option.'.'.$field)<span class="form-field__error">{{ $message }}</span>@enderror
+                                        @endforeach
+                                        @if($longTerm)
+                                            <x-auth-input :name="'pricing_options['.$option.'][cadastral_months_before_end]'" :label="__('Échéance cadastrale : mois avant la fin du contrat')" type="number" min="0" :max="$option === 'fifteen_years' ? 180 : 240" :value="old('pricing_options.'.$option.'.cadastral_months_before_end', $optionPricing['cadastral_months_before_end'] ?? '')" />
+                                        @endif
                                     </div></div>
                                 </section>
                             @endforeach
