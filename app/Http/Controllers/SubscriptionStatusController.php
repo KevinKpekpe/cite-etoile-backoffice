@@ -64,7 +64,7 @@ class SubscriptionStatusController extends Controller
                 $plot->update(['commercial_status' => $newStatus === 'pending' ? 'reserved' : 'subscribed']);
             } elseif ($canRelease) {
                 $plot->update(['commercial_status' => 'available']);
-            } elseif ($endsAllocation && $plot->commercial_status === 'available') {
+            } elseif ($endsAllocation && in_array($plot->commercial_status, ['available', 'reserved'], true)) {
                 $plot->update(['commercial_status' => 'subscribed']);
             }
 

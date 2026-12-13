@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -101,4 +102,27 @@ test('super admin can force delete customer', function () {
 
     $response->assertRedirect(route('customers.trashed'));
     expect(Customer::withTrashed()->find($customer->id))->toBeNull();
+});
+
+test('moving a client to the trash revokes sessions and the remember token', function () {
+    $user = User::factory()->create(['remember_token' => 'old-token']);
+    $user->roles()->attach(Role::query()->where('name', 'customer')->firstOrFail());
+    $customer = Customer::factory()->for($user)->create();
+    DB::table('sessions')->insert(['id' => 'old-client-session', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+
+    $this->actingAs($this->admin)->delete(route('customers.destroy', $customer))->assertRedirect(route('customers.index'));
+
+    $this->assertDatabaseMissing('sessions', ['id' => 'old-client-session']);
+    expect($user->refresh()->remember_token)->not->toBe('old-token');
+});
+
+test('reactivating an archived dossier leaves a suspended portal account suspended', function () {
+    $user = User::factory()->create(['status' => 'suspended']);
+    $customer = Customer::factory()->for($user)->create(['status' => 'archived']);
+
+    $this->actingAs($this->admin)->patch(route('customers.reactivate', $customer))
+        ->assertRedirect(route('customers.show', $customer));
+
+    expect($customer->refresh()->status)->toBe('active')->and($user->refresh()->status)->toBe('suspended');
+    $this->assertDatabaseHas('audit_logs', ['action' => 'customer.reactivated', 'entity_id' => $customer->id]);
 });

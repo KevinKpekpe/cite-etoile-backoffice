@@ -748,5 +748,15 @@
     "Aucune parcelle disponible": "No plots available",
     "Le statut choisi est incompatible avec la souscription de cette parcelle.": "The selected status is incompatible with this plot's subscription.",
     "La parcelle ou le dossier client ne permet pas cette transition.": "The plot or customer record does not allow this status change.",
-    "Statut mis à jour. La parcelle n’a pas été remise en disponibilité.": "Status updated. The plot has not been made available again."
+    "Statut mis à jour. La parcelle n’a pas été remise en disponibilité.": "Status updated. The plot has not been made available again.",
+    "Utilisez l’action Remettre en vente sur la fiche de la parcelle.": "Use the Return to sale action on the plot record.",
+    "Cette parcelle ne peut pas être remise en vente par cette action.": "This plot cannot be returned to sale using this action.",
+    "Parcelle remise en vente.": "Plot returned to sale.",
+    "Remettre en vente": "Return to sale",
+    "Vérifiez le dossier contractuel et financier avant de rendre la parcelle disponible.": "Review the contract and financial records before making the plot available.",
+    "Motif de la remise en vente": "Reason for returning to sale",
+    "Je confirme que le dossier permet la remise en vente.": "I confirm that the records allow this plot to be returned to sale.",
+    "Seul un dossier archivé peut être réactivé.": "Only an archived record can be reactivated.",
+    "Dossier client réactivé.": "Customer record reactivated.",
+    "Réactiver le dossier": "Reactivate record"
 }

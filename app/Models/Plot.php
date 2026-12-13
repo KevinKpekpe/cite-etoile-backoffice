@@ -36,6 +36,15 @@ class Plot extends Model
         return $this->subscriptions()->whereIn('commercial_status', Subscription::BLOCKING_STATUSES);
     }
 
+    public function hasClosedSubscriptionHistory(): bool
+    {
+        return $this->subscriptions()
+            ->whereIn('commercial_status', ['cancelled', 'terminated', 'completed'])
+            ->where(fn (Builder $query): Builder => $query
+                ->has('contract')->orHas('payments')->orHas('receipts')->orHas('ancillaryFees'))
+            ->exists();
+    }
+
     /** @param Builder<Plot> $query */
     #[Scope]
     protected function assignable(Builder $query, bool $includeReserved = false): void

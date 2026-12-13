@@ -55,7 +55,10 @@ class PlotController extends Controller
         $plot->load(['avenue.neighborhood', 'subscriptions.customer', 'subscriptions.paymentPlan']);
         $history = AuditLog::query()->where('entity_type', Plot::class)->where('entity_id', $plot->id)->latest()->get();
 
-        return view('land.plots.show', compact('plot', 'history'));
+        $canRelease = ! $plot->trashed() && $plot->commercial_status !== 'available'
+            && ! $plot->blockingSubscriptions()->exists() && $plot->hasClosedSubscriptionHistory();
+
+        return view('land.plots.show', compact('plot', 'history', 'canRelease'));
     }
 
     public function edit(Plot $plot): View
@@ -78,12 +81,43 @@ class PlotController extends Controller
                 throw ValidationException::withMessages(['commercial_status' => __('Le statut choisi est incompatible avec la souscription de cette parcelle.')]);
             }
 
+            if ($data['commercial_status'] !== $plot->commercial_status
+                && in_array($data['commercial_status'], ['available', 'reserved'], true)
+                && $plot->hasClosedSubscriptionHistory()) {
+                throw ValidationException::withMessages(['commercial_status' => __('Utilisez l’action Remettre en vente sur la fiche de la parcelle.')]);
+            }
+
             $oldValues = $plot->only(array_keys($data));
             $plot->update($data);
             $this->audit($request, 'plot.updated', $plot, $oldValues, $plot->only(array_keys($data)));
         });
 
         return redirect()->route('plots.show', $plot)->with('status', __('Parcelle mise à jour.'));
+    }
+
+    public function release(Request $request, Plot $plot): RedirectResponse
+    {
+        abort_unless($request->user()?->can('plots.manage') && $request->user()->can('subscriptions.cancel'), 403);
+        $validated = $request->validate([
+            'release_reason' => ['required', 'string', 'max:1000'],
+            'release_confirmed' => ['accepted'],
+        ]);
+
+        DB::transaction(function () use ($request, $plot, $validated): void {
+            $plot = Plot::query()->lockForUpdate()->findOrFail($plot->id);
+            if ($plot->commercial_status === 'available' || $plot->blockingSubscriptions()->exists() || ! $plot->hasClosedSubscriptionHistory()) {
+                throw ValidationException::withMessages(['release_reason' => __('Cette parcelle ne peut pas être remise en vente par cette action.')]);
+            }
+
+            $previousStatus = $plot->commercial_status;
+            $plot->update(['commercial_status' => 'available']);
+            $this->audit($request, 'plot.released', $plot, ['commercial_status' => $previousStatus], [
+                'commercial_status' => 'available',
+                'reason' => $validated['release_reason'],
+            ]);
+        });
+
+        return redirect()->route('plots.show', $plot)->with('status', __('Parcelle remise en vente.'));
     }
 
     public function destroy(Request $request, Plot $plot): RedirectResponse

@@ -88,6 +88,12 @@
                         </a>
                     @endcan
                     @can('customers.update')
+                        @if($customer->status === 'archived')
+                            <form method="POST" action="{{ route('customers.reactivate', $customer) }}">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="btn btn-app-primary resource-button">{{ __('Réactiver le dossier') }}</button>
+                            </form>
+                        @endif
                         <a href="{{ route('customers.edit', $customer) }}" class="btn btn-outline-secondary resource-button">
                             <i class="bi bi-pencil" aria-hidden="true"></i>{{ __("Modifier") }}
                         </a>

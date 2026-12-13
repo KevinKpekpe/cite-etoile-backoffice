@@ -97,6 +97,24 @@ it('retains the plot, payment and receipt when a paid subscription is terminated
         ->and($plot->refresh()->commercial_status)->toBe('subscribed');
     $this->assertModelExists($payment);
     $this->assertModelExists($receipt);
+
+    $this->put(route('plots.update', $plot), [
+        'plot_number' => $plot->plot_number, 'avenue_id' => $plot->avenue_id,
+        'commercial_status' => 'available', 'financial_status' => 'unpaid',
+        'administrative_status' => 'not_started',
+    ])->assertSessionHasErrors('commercial_status');
+
+    $releaseUrl = route('plots.release', $plot);
+    $this->patch($releaseUrl, ['release_reason' => 'Dossier vérifié'])->assertSessionHasErrors('release_confirmed');
+    $this->actingAs($this->commercial)->patch($releaseUrl, ['release_reason' => 'Dossier vérifié', 'release_confirmed' => '1'])->assertForbidden();
+
+    $this->actingAs($admin)->patch($releaseUrl, ['release_reason' => 'Dossier vérifié', 'release_confirmed' => '1'])
+        ->assertRedirect(route('plots.show', $plot));
+
+    expect($plot->refresh()->commercial_status)->toBe('available');
+    $this->assertDatabaseHas('audit_logs', ['action' => 'plot.released', 'entity_id' => $plot->id, 'user_id' => $admin->id]);
+    $this->assertModelExists($payment);
+    $this->assertModelExists($receipt);
 });
 
 it('cannot activate a draft or release its plot while another subscription occupies it', function () {

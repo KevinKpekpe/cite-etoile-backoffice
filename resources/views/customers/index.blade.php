@@ -142,13 +142,17 @@
                                             </a>
                                         @endcan
                                         @can('customers.delete')
-                                            <form method="POST" action="{{ route('customers.destroy', $customer) }}" class="d-inline" data-confirm="Confirmer la suppression de cet élément ?">
+                                            @if($customer->subscriptions->whereIn('commercial_status', \App\Models\Subscription::BLOCKING_STATUSES)->isNotEmpty())
+                                                <span class="status-badge status-badge--pending" title="{{ __('Mise en corbeille indisponible') }}">{{ __('Souscription en cours') }}</span>
+                                            @else
+                                            <form method="POST" action="{{ route('customers.destroy', $customer) }}" class="d-inline" data-confirm="{{ __('Placer ce client en corbeille ?') }}">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2" title="Supprimer le client">
-                                                    {{ __("Supprimer") }}
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">
+                                                    {{ __("Mettre en corbeille") }}
                                                 </button>
                                             </form>
+                                            @endif
                                         @endcan
                                     </div>
                                 </td>

@@ -301,6 +301,13 @@ class CustomerController extends Controller
             }
 
             $customer->delete();
+            $portalUser = $customer->user()->lockForUpdate()->first();
+            if ($portalUser !== null && $portalUser->hasRole('customer') && ! $portalUser->roles()->where('name', '!=', 'customer')->exists()) {
+                $portalUser->setRememberToken(Str::random(60));
+                $portalUser->save();
+                DB::table('sessions')->where('user_id', $portalUser->id)->delete();
+            }
+
             $this->audit($request, 'customer.deleted', $customer, $customer->only(['first_name', 'last_name', 'customer_number', 'email']), null);
 
             return redirect()->route('customers.index')->with('status', "{$customer->first_name} {$customer->last_name} a été placé en corbeille.");
@@ -370,6 +377,23 @@ class CustomerController extends Controller
         $this->audit($request, 'customer.archived', $customer, ['status' => $oldStatus], ['status' => 'archived']);
 
         return redirect()->route('customers.show', $customer)->with('status', __('Client archivé.'));
+    }
+
+    public function reactivate(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($request->user()?->can('customers.update'), 403);
+
+        DB::transaction(function () use ($request, $customer): void {
+            $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+            if ($customer->status !== 'archived') {
+                throw ValidationException::withMessages(['status' => __('Seul un dossier archivé peut être réactivé.')]);
+            }
+
+            $customer->update(['status' => 'active']);
+            $this->audit($request, 'customer.reactivated', $customer, ['status' => 'archived'], ['status' => 'active']);
+        });
+
+        return redirect()->route('customers.show', $customer)->with('status', __('Dossier client réactivé.'));
     }
 
     /** @return Collection<int, User> */

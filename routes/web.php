@@ -101,6 +101,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/customers/{customer}/restore', [CustomerController::class, 'restore'])->middleware('can:customers.restore')->withTrashed()->name('customers.restore');
         Route::delete('/customers/{customer}/force', [CustomerController::class, 'forceDelete'])->middleware('can:customers.force_delete')->withTrashed()->name('customers.force-delete');
         Route::patch('/customers/{customer}/archive', [CustomerController::class, 'archive'])->middleware('can:customers.delete')->name('customers.archive');
+        Route::patch('/customers/{customer}/reactivate', [CustomerController::class, 'reactivate'])->middleware('can:customers.update')->name('customers.reactivate');
         Route::post('/customers/{customer}/documents', [CustomerDocumentController::class, 'store'])->middleware('can:customers.update')->name('customers.documents.store');
         Route::get('/customers/{customer}/documents/{document}', [CustomerDocumentController::class, 'download'])->middleware('can:documents.download')->scopeBindings()->name('customers.documents.download');
         Route::post('/customers/{customer}/portal/create-access', [CustomerPortalController::class, 'createAccess'])->middleware('can:customers.update')->name('customers.portal.create-access');
@@ -116,6 +117,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/plots/{plot}', [PlotController::class, 'show'])->middleware('can:plots.view')->withTrashed()->name('plots.show');
         Route::get('/plots/{plot}/edit', [PlotController::class, 'edit'])->middleware('can:plots.manage')->name('plots.edit');
         Route::put('/plots/{plot}', [PlotController::class, 'update'])->middleware('can:plots.manage')->name('plots.update');
+        Route::patch('/plots/{plot}/release', [PlotController::class, 'release'])->middleware('can:plots.manage')->name('plots.release');
         Route::patch('/plots/{plot}', [PlotController::class, 'update'])->middleware('can:plots.manage');
         Route::delete('/plots/{plot}', [PlotController::class, 'destroy'])->middleware('can:plots.manage')->name('plots.destroy');
         Route::post('/plots/{plot}/restore', [PlotController::class, 'restore'])->middleware('can:plots.restore')->withTrashed()->name('plots.restore');
