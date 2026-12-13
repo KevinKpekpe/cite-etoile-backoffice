@@ -19,11 +19,15 @@
 
         <div class="pricing-grid">
             @forelse($paymentPlans as $plan)
-                <article class="pricing-tier {{ $plan->active ? 'popular' : '' }}">
+                <article class="pricing-tier">
                     <div class="pricing-tier__topline">
                         <div class="name">{{ $plan->name }}</div>
-                        @if($plan->includes_construction)<span class="status-badge status-badge--active"><i class="bi bi-building me-1" aria-hidden="true"></i>{{ __('construction.included') }}</span>@endif
-                        <span class="status status-{{ $plan->active ? 'green' : 'red' }}">{{ $plan->active ? 'Active' : 'Inactive' }}</span>
+                        <div class="pricing-tier__badges">
+                            <span class="status-badge status-badge--{{ $plan->active ? 'active' : 'neutral' }}">{{ $plan->active ? __('statuses.active') : __('Inactive') }}</span>
+                            @if($plan->includes_construction)
+                                <span class="status-badge status-badge--active"><i class="bi bi-building me-1" aria-hidden="true"></i>{{ __('construction.included') }}</span>
+                            @endif
+                        </div>
                     </div>
 
                     <div class="pricing-tier__price">

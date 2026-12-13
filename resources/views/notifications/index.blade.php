@@ -6,7 +6,6 @@
     <div class="resource-page">
         <header class="resource-heading">
             <div>
-                <p class="app-kicker">{{ __('notifications.title') }}</p>
                 <h1 class="resource-heading__title">{{ __('notifications.title') }}</h1>
                 <p class="resource-heading__description">{{ __('notifications.subtitle') }}</p>
             </div>
@@ -39,24 +38,25 @@
                     $notificationMessage = isset($notification->data['message_key']) ? __($notification->data['message_key'], $notification->data['message_parameters'] ?? []) : ($notification->data['message'] ?? '');
                     $isOverdue = ($notification->data['type'] ?? '') === 'overdue';
                 @endphp
-                <article class="d-flex align-items-start gap-3 p-3 p-md-4 border-bottom">
+                <article class="notification-row">
                     <span class="status-badge {{ $isOverdue ? 'status-badge--danger' : 'status-badge--pending' }} p-2 flex-shrink-0" aria-hidden="true"><i class="bi {{ $isOverdue ? 'bi-exclamation-triangle' : 'bi-bell' }} fs-5"></i></span>
-                    <div class="flex-grow-1 min-w-0">
+                    <div class="notification-row__content">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                            <h3 class="h6 mb-0 fw-semibold">{{ $notificationTitle }}</h3>
+                            <h3 class="notification-row__title">{{ $notificationTitle }}</h3>
                             @if($notification->unread())<span class="status-badge status-badge--active">{{ __('notifications.new') }}</span>@endif
                         </div>
                         <p class="resource-heading__description mb-2">{{ $notificationMessage }}</p>
                         <time class="resource-data-table__secondary small" datetime="{{ $notification->created_at->toIso8601String() }}" title="{{ $notification->created_at->format('d/m/Y H:i') }}">{{ $notification->created_at->diffForHumans() }}</time>
-                        <div class="d-flex flex-wrap gap-2 mt-3">
+                        </div>
+                    <div class="notification-row__actions">
                             @if(isset($notification->data['action_url']))
-                                <a href="{{ $notification->data['action_url'] }}" class="btn btn-sm btn-outline"><i class="bi bi-arrow-up-right" aria-hidden="true"></i>{{ __('notifications.view_record') }}</a>
+                                <a href="{{ $notification->data['action_url'] }}" class="btn btn-sm btn-outline-secondary resource-button"><i class="bi bi-arrow-up-right" aria-hidden="true"></i>{{ __('notifications.view_record') }}</a>
                             @endif
                             @if($notification->unread())
                                 <form method="POST" action="{{ route('notifications.read', $notification) }}">
                                     @csrf
                                     @method('PATCH')
-                                    <button class="btn btn-sm btn-outline" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>{{ __('notifications.mark_read') }}</button>
+                                    <button class="btn btn-sm btn-outline-secondary resource-button" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>{{ __('notifications.mark_read') }}</button>
                                 </form>
                             @endif
                         </div>

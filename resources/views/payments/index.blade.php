@@ -65,7 +65,7 @@
                                 </td>
                                 <td>
                                     @if($subscription->customer)
-                                        <a href="{{ route('customers.show', $subscription->customer) }}" class="text-decoration-none font-bold text-dark">
+                                        <a href="{{ route('customers.show', $subscription->customer) }}" class="resource-name-link">
                                             {{ $subscription->customer->first_name }} {{ $subscription->customer->last_name }}
                                         </a>
                                     @else
@@ -166,7 +166,7 @@
                                 </td>
                                 <td>
                                     @if($payment->customer)
-                                        <a href="{{ route('customers.show', $payment->customer) }}" class="text-decoration-none font-bold text-dark">
+                                        <a href="{{ route('customers.show', $payment->customer) }}" class="resource-name-link">
                                             {{ $payment->customer->first_name }} {{ $payment->customer->last_name }}
                                         </a>
                                     @else

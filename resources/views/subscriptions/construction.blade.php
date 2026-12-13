@@ -2,12 +2,12 @@
     <div class="resource-page">
         <header class="resource-heading">
             <div><p class="app-kicker">{{ $subscription->subscription_number }}</p><h1 class="resource-heading__title">{{ __('construction.title') }}</h1></div>
-            <a class="btn btn-outline" href="{{ route($staff ? 'subscriptions.show' : 'portal.subscriptions.show', $subscription) }}">{{ __('construction.back') }}</a>
+            <a class="btn btn-outline-secondary resource-button" href="{{ route($staff ? 'subscriptions.show' : 'portal.subscriptions.show', $subscription) }}">{{ __('construction.back') }}</a>
         </header>
         <section class="form-section">
             <div class="form-section__header"><div><h2>{{ __('construction.progress') }} — {{ $current?->progress ?? 0 }} %</h2><p>{{ __('construction.'.($current?->status ?? 'not_started')) }}</p></div></div>
             <div class="form-section__body">
-                <div class="progress" role="progressbar" aria-label="{{ __('construction.progress') }}" aria-valuenow="{{ $current?->progress ?? 0 }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width: {{ $current?->progress ?? 0 }}%"></div></div>
+                <div class="progress" role="progressbar" aria-label="{{ __('construction.progress') }}" aria-valuenow="{{ $current?->progress ?? 0 }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-primary" style="width: {{ $current?->progress ?? 0 }}%"></div></div>
                 @if($current?->estimated_delivery_at)<p class="resource-heading__description mt-3">{{ __('construction.estimated_delivery_at') }} : {{ $current->estimated_delivery_at->format('d/m/Y') }}</p>@endif
             </div>
         </section>
@@ -38,18 +38,26 @@
         @error('publication')<p class="form-field__error">{{ $message }}</p>@enderror
         @forelse($updates as $update)
             <article class="resource-table">
-                <header class="resource-table__header"><div><h2>{{ $update->title }}</h2><p>{{ $update->work_date->format('d/m/Y') }} · {{ $update->progress }} % · {{ __('construction.'.$update->status) }}</p></div><span class="status-badge status-badge--{{ $update->published_at ? 'active' : 'warning' }}">{{ __('construction.'.($update->published_at ? 'published' : 'draft')) }}</span></header>
+                <header class="resource-table__header"><div><h2>{{ $update->title }}</h2><p>{{ $update->work_date->format('d/m/Y') }} · {{ $update->progress }} % · {{ __('construction.'.$update->status) }}</p></div><span class="status-badge status-badge--{{ $update->published_at ? 'active' : 'pending' }}">{{ __('construction.'.($update->published_at ? 'published' : 'draft')) }}</span></header>
                 <div class="form-section__body">
-                    <p class="text-break" style="white-space: pre-wrap">{{ $update->description }}</p>
+                    <p class="construction-update-copy text-break">{{ $update->description }}</p>
                     @if($update->next_step)<p class="text-break"><strong>{{ __('construction.next_step') }} :</strong> {{ $update->next_step }}</p>@endif
                     @if($update->regression_reason)<p class="text-break"><strong>{{ __('construction.regression_reason') }} :</strong> {{ $update->regression_reason }}</p>@endif
                     <div class="row g-3">
                         @foreach($update->photos ?? [] as $index => $photo)
-                            <div class="col-12 col-sm-6 col-lg-4"><a href="{{ route($staff ? 'construction.photo' : 'portal.construction.photo', [$subscription, $update, $index]) }}"><img loading="lazy" class="img-fluid rounded" src="{{ route($staff ? 'construction.photo' : 'portal.construction.photo', [$subscription, $update, $index]) }}" alt="{{ $update->title }} — {{ $index + 1 }}"></a></div>
+                            <div class="col-12 col-sm-6 col-lg-4"><a href="{{ route($staff ? 'construction.photo' : 'portal.construction.photo', [$subscription, $update, $index]) }}"><img loading="lazy" class="construction-update-photo" src="{{ route($staff ? 'construction.photo' : 'portal.construction.photo', [$subscription, $update, $index]) }}" alt="{{ $update->title }} — {{ $index + 1 }}"></a></div>
                         @endforeach
                     </div>
                     @if($staff && ! $update->published_at)
-                        @can('subscriptions.update')<a class="btn btn-outline mt-3" href="{{ route('construction.index', [$subscription, 'edit' => $update->id]) }}">{{ __('construction.edit_draft') }}</a><form method="POST" action="{{ route('construction.publish', [$subscription, $update]) }}" class="form-actions">@csrf<button class="btn btn-primary"><i class="bi bi-send" aria-hidden="true"></i>{{ __('construction.publish') }}</button></form>@endcan
+                        @can('subscriptions.update')
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <a class="btn btn-sm btn-outline-secondary resource-button" href="{{ route('construction.index', [$subscription, 'edit' => $update->id]) }}">{{ __('construction.edit_draft') }}</a>
+                                <form method="POST" action="{{ route('construction.publish', [$subscription, $update]) }}">
+                                    @csrf
+                                    <button class="btn btn-sm btn-app-primary resource-button"><i class="bi bi-send" aria-hidden="true"></i>{{ __('construction.publish') }}</button>
+                                </form>
+                            </div>
+                        @endcan
                     @endif
                 </div>
             </article>

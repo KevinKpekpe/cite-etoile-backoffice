@@ -84,7 +84,7 @@
                                 </td>
                                 <td>
                                     @if($item->customer)
-                                        <a href="{{ route('customers.show', $item->customer) }}" class="text-decoration-none font-bold text-dark">
+                                        <a href="{{ route('customers.show', $item->customer) }}" class="resource-name-link">
                                             {{ $item->customer->first_name }} {{ $item->customer->last_name }}
                                         </a>
                                     @else
