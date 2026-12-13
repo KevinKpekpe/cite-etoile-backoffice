@@ -11,9 +11,17 @@
         $remainingBalance = $customer->subscriptions->sum('balance');
         $statusLabels = ['prospect' => 'Prospect', 'active' => 'Actif', 'settled' => 'Soldé', 'suspended' => 'Suspendu', 'archived' => 'Archivé'];
         $customerAvatar = $customer->avatar_path ?? $customer->user?->avatar_path;
+        $hasBlockingSubscription = $customer->subscriptions->whereIn('commercial_status', \App\Models\Subscription::BLOCKING_STATUSES)->isNotEmpty();
     @endphp
 
     <div class="customer-record">
+        @can('customers.delete')
+            @if(!$customer->trashed() && $hasBlockingSubscription)
+                <div class="record-alert record-alert--warning">
+                    <div><strong>{{ __("Mise en corbeille indisponible") }}</strong><p>{{ __("Ce client possède une souscription en attente, active ou suspendue et ne peut pas être placé en corbeille.") }}</p></div>
+                </div>
+            @endif
+        @endcan
 
         @if($overdueCount > 0)
             <div class="record-alert record-alert--danger">
@@ -85,9 +93,11 @@
                         </a>
                     @endcan
                     @can('subscriptions.create')
+                        @if($customer->status !== 'archived')
                         <a href="{{ route('subscriptions.create', ['customer_id' => $customer->id]) }}" class="btn btn-app-primary resource-button">
                             <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ __("Réserver une parcelle") }}
                         </a>
+                        @endif
                     @endcan
                     @can('customers.delete')
                         @if($customer->status !== 'archived')
@@ -96,10 +106,12 @@
                                 <button class="btn btn-outline-secondary resource-button" type="submit">{{ __("Archiver") }}</button>
                             </form>
                         @endif
+                        @unless($hasBlockingSubscription)
                         <form method="POST" action="{{ route('customers.destroy', $customer) }}" data-confirm="Placer ce client en corbeille ?">
                             @csrf @method('DELETE')
                             <button class="btn btn-outline-danger resource-button" type="submit">{{ __("Corbeille") }}</button>
                         </form>
+                        @endunless
                     @endcan
                 @endif
             </div>
@@ -172,7 +184,9 @@
                     <p>{{ $customer->subscriptions->count() }} {{ Str::plural('souscription', $customer->subscriptions->count()) }}</p>
                 </div>
                 @can('subscriptions.create')
+                    @if(!$customer->trashed() && $customer->status !== 'archived')
                     <a href="{{ route('subscriptions.create', ['customer_id' => $customer->id]) }}" class="btn btn-sm btn-app-primary">{{ __("Nouvelle souscription") }}</a>
+                    @endif
                 @endcan
             </div>
             <div class="table-responsive">

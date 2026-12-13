@@ -739,5 +739,14 @@
     "Échéances / Retards": "Installments / Overdue",
     "Échéances en retard": "Overdue installments",
     "Échéances à venir": "Upcoming installments",
-    "Vue d'ensemble": "Overview"
+    "Vue d'ensemble": "Overview",
+    "Mise en corbeille indisponible": "Cannot move to trash",
+    "Ce client possède une souscription en attente, active ou suspendue et ne peut pas être placé en corbeille.": "This customer has a pending, active, or suspended subscription and cannot be moved to the trash.",
+    "Ce dossier possède un historique ou des documents à conserver et ne peut pas être supprimé définitivement.": "This record has history or documents that must be retained and cannot be permanently deleted.",
+    "Ce client ne peut pas recevoir de nouvelle souscription.": "A new subscription cannot be created for this customer.",
+    "Cette parcelle est déjà attribuée.": "This plot is already assigned.",
+    "Aucune parcelle disponible": "No plots available",
+    "Le statut choisi est incompatible avec la souscription de cette parcelle.": "The selected status is incompatible with this plot's subscription.",
+    "La parcelle ou le dossier client ne permet pas cette transition.": "The plot or customer record does not allow this status change.",
+    "Statut mis à jour. La parcelle n’a pas été remise en disponibilité.": "Status updated. The plot has not been made available again."
 }

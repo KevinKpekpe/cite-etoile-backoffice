@@ -18,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
             && app(SettingService::class)->boolean('portal', 'show_payment_history', true));
         Gate::define('portal.profile.update', fn (User $user): bool => $user->hasPermission('profile.update')
             && app(SettingService::class)->boolean('portal', 'allow_profile_edit', true));
+        Gate::define('portal.view', fn (User $user): bool => $user->hasPermission('portal.view') && $user->customer()->exists());
 
         Gate::before(fn (User $user): ?bool => $user->hasRole('super_admin') ? true : null);
 
@@ -26,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
             'subscriptions.view', 'subscriptions.create', 'subscriptions.update', 'subscriptions.cancel', 'installments.view',
             'installments.manage', 'payments.view', 'payments.create', 'payments.cancel', 'receipts.view',
             'receipts.download', 'reports.view', 'audit_logs.view', 'users.manage', 'users.delete', 'users.force_delete', 'settings.manage',
-            'portal.view', 'profile.view', 'profile.update', 'documents.view', 'documents.download'] as $permission) {
+            'profile.view', 'profile.update', 'documents.view', 'documents.download'] as $permission) {
             Gate::define($permission, fn (User $user): bool => $user->hasPermission($permission));
         }
     }

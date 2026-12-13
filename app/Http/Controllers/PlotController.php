@@ -11,6 +11,8 @@ use App\Services\ReferenceGenerator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PlotController extends Controller
 {
@@ -68,9 +70,18 @@ class PlotController extends Controller
             unset($data['reference']);
         }
 
-        $oldValues = $plot->only(array_keys($data));
-        $plot->update($data);
-        $this->audit($request, 'plot.updated', $plot, $oldValues, $plot->only(array_keys($data)));
+        DB::transaction(function () use ($request, $plot, $data): void {
+            $plot = Plot::query()->lockForUpdate()->findOrFail($plot->id);
+            $status = $plot->blockingSubscriptions()->value('commercial_status');
+            $allowed = $status === 'pending' ? ['reserved', 'subscribed'] : ['subscribed'];
+            if ($status !== null && ! in_array($data['commercial_status'], $allowed, true)) {
+                throw ValidationException::withMessages(['commercial_status' => __('Le statut choisi est incompatible avec la souscription de cette parcelle.')]);
+            }
+
+            $oldValues = $plot->only(array_keys($data));
+            $plot->update($data);
+            $this->audit($request, 'plot.updated', $plot, $oldValues, $plot->only(array_keys($data)));
+        });
 
         return redirect()->route('plots.show', $plot)->with('status', __('Parcelle mise à jour.'));
     }

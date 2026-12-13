@@ -14,6 +14,7 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -102,6 +103,45 @@ it('allows commercial to create a customer and subscribe them to a plot', functi
 // ---------------------------------------------------------------------------
 // Step 2 – Cashier records a payment → receipt is generated automatically
 // ---------------------------------------------------------------------------
+
+it('hides an occupied plot marked available and rejects both allocation paths', function () {
+    Mail::fake();
+    $plot = Plot::factory()->create(['commercial_status' => 'available']);
+    $subscription = Subscription::factory()->for($plot)->create(['commercial_status' => 'active']);
+    $plan = PaymentPlan::factory()->create();
+
+    $this->actingAs($this->commercial)->get(route('customers.create'))
+        ->assertOk()->assertDontSee($plot->reference);
+
+    $this->post(route('customers.store'), [
+        'first_name' => 'Client', 'last_name' => 'Refusé', 'phone' => '0810000012',
+        'email' => 'refuse@example.test', 'status' => 'active',
+        'plot_id' => $plot->id, 'payment_plan_id' => $plan->id,
+    ])->assertSessionHasErrors('plot_id')->assertSessionMissing('user_credentials_markdown');
+
+    $this->post(route('subscriptions.store'), [
+        'customer_id' => $subscription->customer_id, 'plot_id' => $plot->id, 'payment_plan_id' => $plan->id,
+        'subscription_date' => '2026-09-15', 'start_date' => '2026-09-15', 'development_payment_mode' => 'monthly',
+    ])->assertSessionHasErrors('plot_id');
+
+    $this->assertDatabaseMissing('customers', ['email' => 'refuse@example.test']);
+    $this->assertDatabaseMissing('users', ['email' => 'refuse@example.test']);
+    $this->assertDatabaseCount('subscriptions', 1);
+    Mail::assertNothingSent();
+});
+
+it('rejects setting an occupied plot to available', function () {
+    $plot = Plot::factory()->create(['commercial_status' => 'subscribed']);
+    Subscription::factory()->for($plot)->create(['commercial_status' => 'active']);
+
+    $this->actingAs($this->superAdmin)->put(route('plots.update', $plot), [
+        'plot_number' => $plot->plot_number, 'avenue_id' => $plot->avenue_id,
+        'commercial_status' => 'available', 'financial_status' => 'unpaid',
+        'administrative_status' => 'not_started',
+    ])->assertSessionHasErrors('commercial_status');
+
+    expect($plot->refresh()->commercial_status)->toBe('subscribed');
+});
 
 it('allows cashier to record a payment and generates a receipt automatically', function () {
     Storage::fake('local');
@@ -359,6 +399,27 @@ it('creates a pending subscription with deposit and activates it immediately', f
 
     $this->assertDatabaseHas('audit_logs', ['action' => 'subscription.activated', 'entity_id' => $subscription->id]);
     $this->assertDatabaseHas('payments', ['subscription_id' => $subscription->id, 'amount' => '250.00']);
+});
+
+it('rolls back the customer, account and reservation when the initial payment fails', function () {
+    Mail::fake();
+    $plot = Plot::factory()->create(['commercial_status' => 'available']);
+    $plan = PaymentPlan::factory()->create(['total_price' => '3000.00', 'duration_months' => 6, 'monthly_amount' => '500.00']);
+    $email = 'rollback.customer@example.com';
+
+    $this->actingAs($this->commercial)->post(route('customers.store'), [
+        'first_name' => 'Jean', 'last_name' => 'Kabila', 'email' => $email,
+        'phone' => '+243810000999', 'status' => 'active', 'plot_id' => $plot->id,
+        'payment_plan_id' => $plan->id, 'deposit' => '4000.00', 'deposit_method' => 'cash',
+    ])->assertSessionHasErrors('amount')->assertSessionMissing('user_credentials_markdown');
+
+    $this->assertDatabaseMissing('customers', ['email' => $email]);
+    $this->assertDatabaseMissing('users', ['email' => $email]);
+    foreach (['subscriptions', 'installments', 'contracts', 'payments', 'receipts'] as $table) {
+        $this->assertDatabaseCount($table, 0);
+    }
+    expect($plot->refresh()->commercial_status)->toBe('available');
+    Mail::assertNothingSent();
 });
 
 it('creates customer and initial subscription seamlessly from customer store form', function () {

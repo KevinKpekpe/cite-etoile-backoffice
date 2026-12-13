@@ -24,6 +24,18 @@ class PaymentService
             }
 
             $subscription = Subscription::query()->lockForUpdate()->findOrFail($subscription->id);
+            if (in_array($subscription->commercial_status, ['completed', 'cancelled', 'terminated'], true)) {
+                throw ValidationException::withMessages(['amount' => __('Cette souscription est clôturée. Aucun paiement n’est possible.')]);
+            }
+
+            $plotToActivate = null;
+            if ($subscription->commercial_status === 'pending') {
+                $plotToActivate = $subscription->plot()->lockForUpdate()->first();
+                if ($plotToActivate === null || in_array($plotToActivate->commercial_status, ['blocked', 'unavailable'], true)) {
+                    throw ValidationException::withMessages(['amount' => __('La parcelle ne permet pas l’activation de cette souscription.')]);
+                }
+            }
+
             $amountCents = $this->toCents($data['amount']);
 
             if ($amountCents > $this->toCents($subscription->balance)) {
@@ -73,9 +85,9 @@ class PaymentService
             $this->scheduleService->refreshStatuses($subscription);
 
             // Premier paiement sur une souscription en attente : activation automatique.
-            if ($subscription->commercial_status === 'pending') {
+            if ($plotToActivate !== null) {
                 $subscription->update(['commercial_status' => 'active']);
-                $subscription->plot()->update(['commercial_status' => 'subscribed']);
+                $plotToActivate->update(['commercial_status' => 'subscribed']);
                 $this->auditService->record($user, 'subscription.activated', $subscription, ['commercial_status' => 'pending'], ['commercial_status' => 'active']);
             }
 

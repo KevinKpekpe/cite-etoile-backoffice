@@ -52,16 +52,19 @@
                             <div class="form-selection">
                                 <span class="form-selection__label">{{ __("Parcelle présélectionnée") }}</span>
                                 <strong>{{ $preselectedPlot->reference }} · {{ $preselectedPlot->avenue->neighborhood->name }}</strong>
+                                @error('plot_id')<span class="form-field__error">{{ $message }}</span>@enderror
                             </div>
                         @else
                             <label class="form-field">
                                 <span class="form-field__label">{{ __("Parcelle disponible") }}<span class="text-danger ms-1 fw-bold">*</span></span>
                                 <select name="plot_id" class="form-select" required>
-                                    @foreach($plots as $plot)
+                                    @forelse($plots as $plot)
                                         <option value="{{ $plot->id }}" @selected(old('plot_id') == $plot->id)>
                                             {{ $plot->reference }} · {{ $plot->avenue->neighborhood->name }}{{ $plot->commercial_status === 'reserved' ? ' · Réservée' : '' }}
                                         </option>
-                                    @endforeach
+                                    @empty
+                                        <option value="">{{ __("Aucune parcelle disponible") }}</option>
+                                    @endforelse
                                 </select>
                                 @error('plot_id')<span class="form-field__error">{{ $message }}</span>@enderror
                             </label>

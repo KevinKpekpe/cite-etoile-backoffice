@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\Customer;
+use App\Models\Payment;
+use App\Models\Receipt;
 use App\Models\Role;
+use App\Models\Subscription;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -36,6 +39,48 @@ test('trashed customers page can be rendered', function () {
 
     $response->assertStatus(200);
     $response->assertSee($customer->first_name);
+});
+
+test('a blocking subscription prevents moving a customer to the trash', function (string $status) {
+    $subscription = Subscription::factory()->create(['commercial_status' => $status]);
+    $customer = $subscription->customer;
+
+    $this->actingAs($this->admin)->delete(route('customers.destroy', $customer))
+        ->assertRedirect()->assertSessionHas('error');
+
+    expect($customer->fresh()->trashed())->toBeFalse()
+        ->and($subscription->fresh()->commercial_status)->toBe($status);
+})->with(['pending', 'active', 'suspended']);
+
+test('permanent deletion preserves the customer and their financial history', function () {
+    $subscription = Subscription::factory()->create(['commercial_status' => 'terminated']);
+    $payment = Payment::factory()->for($subscription)->create();
+    $receipt = Receipt::factory()->for($payment)->create();
+    $customer = $subscription->customer;
+    $customer->delete();
+
+    $this->actingAs($this->superAdmin)->delete(route('customers.force-delete', $customer))
+        ->assertRedirect()->assertSessionHas('error');
+
+    $this->assertSoftDeleted($customer);
+    $this->assertModelExists($subscription);
+    $this->assertModelExists($payment);
+    $this->assertModelExists($receipt);
+});
+
+test('a customer account cannot access the portal while its record is in the trash', function () {
+    $user = User::factory()->create(['password' => 'Secret123!']);
+    $user->roles()->attach(Role::query()->where('name', 'customer')->firstOrFail());
+    $customer = Customer::factory()->for($user)->create();
+    $customer->delete();
+
+    $this->post(route('login.store'), ['identifier' => $user->email, 'password' => 'Secret123!'])
+        ->assertSessionHasErrors('identifier');
+    $this->assertGuest();
+    $this->actingAs($user)->get(route('portal.dashboard'))->assertForbidden();
+
+    $this->actingAs($this->admin)->post(route('customers.restore', $customer))->assertRedirect();
+    $this->actingAs($user)->get(route('portal.dashboard'))->assertOk();
 });
 
 test('authorized user can restore soft deleted customer', function () {

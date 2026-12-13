@@ -17,6 +17,7 @@ use App\Services\InstallmentScheduleService;
 use App\Services\PaymentService;
 use App\Services\ReferenceGenerator;
 use App\Services\SettingService;
+use App\Services\SubscriptionAllocation;
 use App\Services\UserCredentialsMarkdownService;
 use App\Support\CustomerUsername;
 use Carbon\CarbonImmutable;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CustomerController extends Controller
 {
@@ -74,7 +76,7 @@ class CustomerController extends Controller
 
         return view('customers.create', [
             'agents' => $this->agents(),
-            'plots' => Plot::query()->where('commercial_status', 'available')->with('avenue.neighborhood')->orderBy('reference')->get(),
+            'plots' => Plot::query()->assignable()->with('avenue.neighborhood')->orderBy('reference')->get(),
             'paymentPlans' => PaymentPlan::query()->where('active', true)
                 ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', $today))
                 ->where(fn ($q) => $q->whereNull('valid_until')->orWhere('valid_until', '>=', $today))
@@ -93,6 +95,7 @@ class CustomerController extends Controller
         PaymentService $paymentService,
         SettingService $settings,
         UserCredentialsMarkdownService $markdownService,
+        SubscriptionAllocation $allocation,
     ): RedirectResponse {
         $customerFields = $request->safe()->only([
             'first_name', 'last_name', 'middle_name', 'gender', 'birth_date',
@@ -105,9 +108,17 @@ class CustomerController extends Controller
             $customerFields['avatar_path'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        [$customer, $subscription] = DB::transaction(function () use (
-            $request, $references, $customerFields, $scheduleService, $auditService, $markdownService
+        [$customer, $subscription, $payment, $clientUser, $temporaryPassword] = DB::transaction(function () use (
+            $request, $references, $customerFields, $scheduleService, $auditService, $paymentService, $settings, $allocation
         ): array {
+            $plot = null;
+            if ($request->filled('plot_id') && $request->filled('payment_plan_id')) {
+                $plot = Plot::query()->lockForUpdate()->find($request->integer('plot_id'));
+                if ($plot === null || ! Plot::query()->assignable()->whereKey($plot->id)->exists()) {
+                    throw ValidationException::withMessages(['plot_id' => __('Cette parcelle n\'est plus disponible.')]);
+                }
+            }
+
             $customer = Customer::query()->create([
                 ...$customerFields,
                 'customer_number' => $references->generate(Customer::class, 'customer_number', 'customer', 'CLI'),
@@ -140,29 +151,15 @@ class CustomerController extends Controller
 
             $customer->update(['user_id' => $clientUser->id]);
 
-            $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail', $customer->customer_number);
-            session()->flash('user_credentials_markdown', encrypt($markdown));
-
-            if (filled($clientUser->email)) {
-                try {
-                    Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
-                } catch (\Throwable) {
-                    // Ignore mail failure if mail driver is offline
-                }
-            }
-
             $subscription = null;
 
-            if ($request->filled('plot_id') && $request->filled('payment_plan_id')) {
-                $plot = Plot::query()->lockForUpdate()->findOrFail($request->integer('plot_id'));
+            if ($plot !== null) {
                 $plan = PaymentPlan::query()->findOrFail($request->integer('payment_plan_id'));
-
-                abort_unless(in_array($plot->commercial_status, ['available', 'reserved'], true), 422, 'Cette parcelle n\'est plus disponible.');
 
                 $subscriptionDate = CarbonImmutable::parse($request->input('subscription_date') ?? now());
                 $startDate = CarbonImmutable::parse($request->input('start_date') ?? now());
 
-                $subscription = Subscription::query()->create([
+                $subscription = $allocation->create([
                     'customer_id' => $customer->id,
                     'plot_id' => $plot->id,
                     'payment_plan_id' => $plan->id,
@@ -185,20 +182,33 @@ class CustomerController extends Controller
                 $auditService->record($request->user(), 'subscription.created', $subscription, null, $subscription->getAttributes(), $request);
             }
 
-            return [$customer, $subscription];
+            $payment = null;
+            if ($subscription !== null && $request->filled('deposit') && (float) $request->input('deposit') > 0) {
+                $payment = $paymentService->record($subscription, $request->user(), [
+                    'idempotency_key' => (string) Str::uuid(),
+                    'payment_date' => now(),
+                    'amount' => $request->input('deposit'),
+                    'currency' => $settings->value('finance', 'currency', 'USD'),
+                    'payment_method' => $request->input('deposit_method', 'cash'),
+                    'notes' => 'Acompte initial à la souscription.',
+                ]);
+            }
+
+            return [$customer, $subscription, $payment, $clientUser, $temporaryPassword];
         });
 
-        // Si une souscription a été créée avec un acompte, on l'enregistre hors transaction principale.
-        if ($subscription !== null && $request->filled('deposit') && (float) $request->input('deposit') > 0) {
-            $payment = $paymentService->record($subscription, $request->user(), [
-                'idempotency_key' => (string) Str::uuid(),
-                'payment_date' => now(),
-                'amount' => $request->input('deposit'),
-                'currency' => $settings->value('finance', 'currency', 'USD'),
-                'payment_method' => $request->input('deposit_method', 'cash'),
-                'notes' => 'Acompte initial à la souscription.',
-            ]);
+        $markdown = $markdownService->generate($clientUser, $temporaryPassword, 'Client Portail', $customer->customer_number);
+        session()->flash('user_credentials_markdown', encrypt($markdown));
 
+        if (filled($clientUser->email)) {
+            try {
+                Mail::to($clientUser->email)->send(new UserCredentialsMail($clientUser, $temporaryPassword, $markdown, 'Client Portail'));
+            } catch (\Throwable) {
+                // Ignore mail failure if mail driver is offline
+            }
+        }
+
+        if ($payment !== null) {
             return redirect()
                 ->route('payments.show', $payment)
                 ->with('status', __('Client et souscription créés. Voici le reçu de l\'acompte.'));
@@ -284,12 +294,17 @@ class CustomerController extends Controller
     {
         abort_unless($request->user()?->can('customers.delete'), 403);
 
-        DB::transaction(function () use ($request, $customer): void {
+        return DB::transaction(function () use ($request, $customer): RedirectResponse {
+            $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+            if ($customer->subscriptions()->whereIn('commercial_status', Subscription::BLOCKING_STATUSES)->exists()) {
+                return back()->with('error', __('Ce client possède une souscription en attente, active ou suspendue et ne peut pas être placé en corbeille.'));
+            }
+
             $customer->delete();
             $this->audit($request, 'customer.deleted', $customer, $customer->only(['first_name', 'last_name', 'customer_number', 'email']), null);
-        });
 
-        return redirect()->route('customers.index')->with('status', "{$customer->first_name} {$customer->last_name} a été placé en corbeille.");
+            return redirect()->route('customers.index')->with('status', "{$customer->first_name} {$customer->last_name} a été placé en corbeille.");
+        });
     }
 
     /**
@@ -315,6 +330,7 @@ class CustomerController extends Controller
         abort_unless($request->user()?->can('customers.restore'), 403);
 
         DB::transaction(function () use ($request, $customer): void {
+            $customer = Customer::onlyTrashed()->lockForUpdate()->findOrFail($customer->id);
             $customer->restore();
             $this->audit($request, 'customer.restored', $customer, null, $customer->only(['first_name', 'last_name', 'customer_number', 'email']));
         });
@@ -329,12 +345,18 @@ class CustomerController extends Controller
     {
         abort_unless($request->user()?->can('customers.force_delete'), 403);
 
-        DB::transaction(function () use ($request, $customer): void {
+        return DB::transaction(function () use ($request, $customer): RedirectResponse {
+            $customer = Customer::onlyTrashed()->lockForUpdate()->findOrFail($customer->id);
+            if ($customer->subscriptions()->exists() || $customer->payments()->exists() || $customer->receipts()->exists()
+                || $customer->documents()->exists() || $customer->identityChangeRequests()->exists()) {
+                return back()->with('error', __('Ce dossier possède un historique ou des documents à conserver et ne peut pas être supprimé définitivement.'));
+            }
+
             $this->audit($request, 'customer.force_deleted', $customer, $customer->only(['first_name', 'last_name', 'customer_number', 'email']), null);
             $customer->forceDelete();
-        });
 
-        return redirect()->route('customers.trashed')->with('status', __('Client supprimé définitivement.'));
+            return redirect()->route('customers.trashed')->with('status', __('Client supprimé définitivement.'));
+        });
     }
 
     /**

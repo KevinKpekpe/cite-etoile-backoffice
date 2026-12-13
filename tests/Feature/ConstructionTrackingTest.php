@@ -47,7 +47,9 @@ it('keeps drafts and photos private until a single publication notifies the owne
     $this->assertDatabaseHas('audit_logs', ['action' => 'construction.published', 'entity_id' => $entry->id]);
     $this->actingAs($client)->get(route('portal.construction.index', $subscription))->assertOk()->assertSee('Fondations')->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(1)</script>', false);
     $this->get(route('portal.construction.photo', [$subscription, $entry, 0]))->assertOk();
-    $this->actingAs(constructionUser('customer'))->get(route('portal.construction.index', $subscription))->assertNotFound();
+    $otherClient = constructionUser('customer');
+    Customer::factory()->for($otherClient)->create();
+    $this->actingAs($otherClient)->get(route('portal.construction.index', $subscription))->assertNotFound();
     $this->get(route('portal.construction.photo', [$subscription, $entry, 0]))->assertNotFound();
 });
 

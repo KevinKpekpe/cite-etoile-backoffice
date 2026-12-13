@@ -12,7 +12,11 @@ class UpdateSubscriptionStatusRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->can('subscriptions.update') ?? false;
+        $user = $this->user();
+
+        return $user !== null && $user->can('subscriptions.update')
+            && (! in_array($this->input('commercial_status'), ['cancelled', 'terminated'], true)
+                || $user->can('subscriptions.cancel'));
     }
 
     /**

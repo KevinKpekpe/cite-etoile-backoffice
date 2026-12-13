@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\PlotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +28,20 @@ class Plot extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    /** @return HasMany<Subscription, $this> */
+    public function blockingSubscriptions(): HasMany
+    {
+        return $this->subscriptions()->whereIn('commercial_status', Subscription::BLOCKING_STATUSES);
+    }
+
+    /** @param Builder<Plot> $query */
+    #[Scope]
+    protected function assignable(Builder $query, bool $includeReserved = false): void
+    {
+        $query->whereIn('commercial_status', $includeReserved ? ['available', 'reserved'] : ['available'])
+            ->whereDoesntHave('blockingSubscriptions');
     }
 
     protected function casts(): array

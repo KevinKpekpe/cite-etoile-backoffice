@@ -13,11 +13,13 @@ use App\Services\AuditService;
 use App\Services\InstallmentScheduleService;
 use App\Services\PaymentService;
 use App\Services\SettingService;
+use App\Services\SubscriptionAllocation;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SubscriptionController extends Controller
 {
@@ -65,12 +67,12 @@ class SubscriptionController extends Controller
             ? Customer::query()->find(request()->integer('customer_id'))
             : null;
         $preselectedPlot = request()->integer('plot_id') > 0
-            ? Plot::query()->with('avenue.neighborhood')->find(request()->integer('plot_id'))
+            ? Plot::query()->assignable(includeReserved: true)->with('avenue.neighborhood')->find(request()->integer('plot_id'))
             : null;
 
         return view('subscriptions.create', [
             'customers' => Customer::query()->whereNot('status', 'archived')->orderBy('last_name')->get(),
-            'plots' => Plot::query()->whereIn('commercial_status', ['available', 'reserved'])->with('avenue.neighborhood')->orderBy('reference')->get(),
+            'plots' => Plot::query()->assignable(includeReserved: true)->with('avenue.neighborhood')->orderBy('reference')->get(),
             'paymentPlans' => PaymentPlan::query()->where('active', true)->where(fn ($query) => $query->whereNull('valid_from')->orWhere('valid_from', '<=', $today))->where(fn ($query) => $query->whereNull('valid_until')->orWhere('valid_until', '>=', $today))->orderBy('total_price')->get(),
             'preselectedCustomer' => $preselectedCustomer,
             'preselectedPlot' => $preselectedPlot,
@@ -84,19 +86,27 @@ class SubscriptionController extends Controller
         AuditService $auditService,
         PaymentService $paymentService,
         SettingService $settings,
+        SubscriptionAllocation $allocation,
     ): RedirectResponse {
-        $subscription = DB::transaction(function () use ($request, $scheduleService, $auditService, $paymentService, $settings): Subscription {
-            $plot = Plot::query()->lockForUpdate()->findOrFail($request->integer('plot_id'));
+        $subscription = DB::transaction(function () use ($request, $scheduleService, $auditService, $paymentService, $settings, $allocation): Subscription {
+            $customer = Customer::query()->lockForUpdate()->find($request->integer('customer_id'));
+            if ($customer === null || $customer->status === 'archived') {
+                throw ValidationException::withMessages(['customer_id' => __('Ce client ne peut pas recevoir de nouvelle souscription.')]);
+            }
+
+            $plot = Plot::query()->lockForUpdate()->find($request->integer('plot_id'));
+            if ($plot === null || ! Plot::query()->assignable(includeReserved: true)->whereKey($plot->id)->exists()) {
+                throw ValidationException::withMessages(['plot_id' => __('Cette parcelle n\'est plus disponible.')]);
+            }
             $plan = PaymentPlan::query()->lockForUpdate()->findOrFail($request->integer('payment_plan_id'));
             $subscriptionDate = CarbonImmutable::parse($request->date('subscription_date'));
 
-            abort_unless(in_array($plot->commercial_status, ['available', 'reserved'], true), 422, __('Cette parcelle n\'est plus disponible.'));
             abort_unless($plan->active
                 && ($plan->valid_from === null || CarbonImmutable::parse($plan->valid_from)->lte($subscriptionDate))
                 && ($plan->valid_until === null || CarbonImmutable::parse($plan->valid_until)->gte($subscriptionDate)), 422, __('Cette formule n\'est pas valide à la date choisie.'));
 
             $startDate = CarbonImmutable::parse($request->date('start_date'));
-            $subscription = Subscription::query()->create([
+            $subscription = $allocation->create([
                 ...$request->safe()->only(['customer_id', 'plot_id', 'payment_plan_id', 'subscription_date', 'start_date', 'development_payment_mode']),
                 'commercial_status' => 'pending',
                 'subscription_number' => 'SUB-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),

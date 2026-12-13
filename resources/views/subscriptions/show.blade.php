@@ -111,18 +111,20 @@
                     </dl>
                     @if(auth()->user()?->hasRole('admin') || auth()->user()?->hasRole('super_admin'))
                         @can('subscriptions.update')
-                            <details class="record-disclosure">
+                            <details class="record-disclosure" @if($errors->has('commercial_status')) open @endif>
                                 <summary>{{ __("Modifier le statut commercial") }}</summary>
                                 <form method="POST" action="{{ route('subscriptions.status', $subscription) }}" class="record-inline-form">
                                     @csrf
                                     @method('PATCH')
                                     <select name="commercial_status" class="form-select">
                                         @foreach(['pending', 'active', 'suspended', 'cancelled', 'terminated', 'completed'] as $status)
+                                            @continue(in_array($status, ['cancelled', 'terminated'], true) && ! auth()->user()->can('subscriptions.cancel'))
                                             <option value="{{ $status }}" @selected($subscription->commercial_status === $status)>{{ $commercialStatusLabels[$status] }}</option>
                                         @endforeach
                                     </select>
                                     <button class="btn btn-app-primary resource-button" type="submit">{{ __("Mettre à jour") }}</button>
                                 </form>
+                                @error('commercial_status')<p class="form-field__error mb-0" role="alert">{{ $message }}</p>@enderror
                             </details>
                         @endcan
                     @endif

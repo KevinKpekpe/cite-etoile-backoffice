@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Customer;
+use App\Models\Payment;
 use App\Models\PaymentPlan;
 use App\Models\Plot;
+use App\Models\Receipt;
 use App\Models\Role;
 use App\Models\Subscription;
 use App\Models\User;
@@ -43,7 +45,7 @@ it('creates a subscription transactionally with a financial snapshot', function 
 it('rejects unavailable plots and rolls back the subscription', function () {
     $plot = Plot::factory()->create(['commercial_status' => 'blocked']);
 
-    $this->actingAs($this->commercial)->post(route('subscriptions.store'), ['customer_id' => Customer::factory()->create()->id, 'plot_id' => $plot->id, 'payment_plan_id' => PaymentPlan::factory()->create()->id, 'subscription_date' => '2026-09-15', 'start_date' => '2026-09-15', 'development_payment_mode' => 'monthly', 'commercial_status' => 'active'])->assertUnprocessable();
+    $this->actingAs($this->commercial)->post(route('subscriptions.store'), ['customer_id' => Customer::factory()->create()->id, 'plot_id' => $plot->id, 'payment_plan_id' => PaymentPlan::factory()->create()->id, 'subscription_date' => '2026-09-15', 'start_date' => '2026-09-15', 'development_payment_mode' => 'monthly', 'commercial_status' => 'active'])->assertSessionHasErrors(['plot_id']);
 
     $this->assertDatabaseCount('subscriptions', 0);
 });
@@ -64,6 +66,53 @@ it('enforces status transitions and audits successful changes', function () {
 
     expect($subscription->refresh()->commercial_status)->toBe('suspended');
     $this->assertDatabaseHas('audit_logs', ['action' => 'subscription.status_changed', 'entity_id' => $subscription->id]);
+});
+
+it('releases an unpaid reservation without contract history only for authorized cancellation', function () {
+    $plot = Plot::factory()->create(['commercial_status' => 'reserved']);
+    $subscription = Subscription::factory()->for($plot)->create(['commercial_status' => 'pending']);
+    $admin = User::factory()->create();
+    $admin->roles()->attach(Role::query()->where('name', 'admin')->firstOrFail());
+
+    $this->actingAs($this->commercial)->patch(route('subscriptions.status', $subscription), ['commercial_status' => 'cancelled'])->assertForbidden();
+    expect($plot->refresh()->commercial_status)->toBe('reserved');
+
+    $this->actingAs($admin)->patch(route('subscriptions.status', $subscription), ['commercial_status' => 'cancelled'])->assertRedirect();
+    expect($subscription->refresh()->commercial_status)->toBe('cancelled')
+        ->and($plot->refresh()->commercial_status)->toBe('available');
+});
+
+it('retains the plot, payment and receipt when a paid subscription is terminated', function () {
+    $plot = Plot::factory()->create(['commercial_status' => 'subscribed']);
+    $subscription = Subscription::factory()->for($plot)->create(['commercial_status' => 'active']);
+    $payment = Payment::factory()->for($subscription)->create();
+    $receipt = Receipt::factory()->for($payment)->create();
+    $admin = User::factory()->create();
+    $admin->roles()->attach(Role::query()->where('name', 'admin')->firstOrFail());
+
+    $this->actingAs($admin)->patch(route('subscriptions.status', $subscription), ['commercial_status' => 'terminated'])
+        ->assertRedirect()->assertSessionHas('warning');
+
+    expect($subscription->refresh()->commercial_status)->toBe('terminated')
+        ->and($plot->refresh()->commercial_status)->toBe('subscribed');
+    $this->assertModelExists($payment);
+    $this->assertModelExists($receipt);
+});
+
+it('cannot activate a draft or release its plot while another subscription occupies it', function () {
+    $plot = Plot::factory()->create(['commercial_status' => 'subscribed']);
+    $occupant = Subscription::factory()->for($plot)->create(['commercial_status' => 'active']);
+    $draft = Subscription::factory()->for($plot)->create(['commercial_status' => 'draft']);
+    $admin = User::factory()->create();
+    $admin->roles()->attach(Role::query()->where('name', 'admin')->firstOrFail());
+
+    $this->actingAs($admin)->patch(route('subscriptions.status', $draft), ['commercial_status' => 'pending'])
+        ->assertSessionHasErrors('commercial_status');
+    $this->patch(route('subscriptions.status', $draft), ['commercial_status' => 'cancelled'])->assertRedirect();
+
+    expect($draft->refresh()->commercial_status)->toBe('cancelled')
+        ->and($occupant->refresh()->commercial_status)->toBe('active')
+        ->and($plot->refresh()->commercial_status)->toBe('subscribed');
 });
 
 it('does not expose backoffice subscriptions to customer accounts', function () {

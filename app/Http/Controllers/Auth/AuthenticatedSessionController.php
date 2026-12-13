@@ -29,6 +29,9 @@ class AuthenticatedSessionController extends Controller
 
         if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
             $credentials['email'] = $identifier;
+            $credentials[] = fn (Builder $query): Builder => $query->where(fn (Builder $accounts): Builder => $accounts
+                ->whereDoesntHave('roles', fn (Builder $roles): Builder => $roles->where('name', 'customer'))
+                ->orWhereHas('customer'));
         } else {
             $credentials[] = fn (Builder $query): Builder => $query
                 ->whereHas('customer')
