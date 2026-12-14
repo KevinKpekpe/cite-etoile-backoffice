@@ -69,6 +69,18 @@ class Subscription extends Model
         return $this->hasMany(SubscriptionRefund::class);
     }
 
+    public function canEditReservation(): bool
+    {
+        return $this->commercial_status === 'pending'
+            && (float) $this->amount_paid === 0.0
+            && ! $this->contract()->where(fn ($query) => $query
+                ->where('status', '!=', 'draft')->orWhereNotNull('signed_at')->orWhereNotNull('document_path'))->exists()
+            && ! $this->payments()->exists() && ! $this->receipts()->exists()
+            && ! $this->refunds()->exists() && ! $this->ancillaryFees()->exists()
+            && ! $this->constructionUpdates()->exists()
+            && ! $this->installments()->where('amount_paid', '>', 0)->exists();
+    }
+
     /** @return array<string, int> Remaining refundable amounts in cents, by currency. */
     public function refundableAmounts(): array
     {

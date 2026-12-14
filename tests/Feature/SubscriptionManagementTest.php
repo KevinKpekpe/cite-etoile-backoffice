@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AncillaryFee;
+use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\PaymentPlan;
@@ -42,6 +43,63 @@ it('creates a subscription transactionally with a financial snapshot', function 
         ->and($plot->refresh()->commercial_status)->toBe('reserved');
     $this->assertDatabaseHas('audit_logs', ['action' => 'subscription.created', 'entity_id' => $subscription->id]);
 });
+
+it('changes a pending reservation and adjusts its negotiated price with an audited schedule', function () {
+    $oldPlot = Plot::factory()->create(['commercial_status' => 'reserved']);
+    $newPlot = Plot::factory()->create(['commercial_status' => 'available']);
+    $plan = PaymentPlan::factory()->create(['duration_months' => 12, 'total_price' => '3600.00', 'monthly_amount' => '300.00', 'active' => true]);
+    $subscription = Subscription::factory()->for($oldPlot)->create(['commercial_status' => 'pending']);
+    $admin = User::factory()->create();
+    $admin->roles()->attach(Role::query()->where('name', 'admin')->firstOrFail());
+    $payload = [
+        'plot_id' => $newPlot->id, 'payment_plan_id' => $plan->id, 'start_date' => '2027-01-15',
+        'development_payment_mode' => 'total', 'new_price' => '3000.05', 'reason' => 'Correction et remise approuvée',
+    ];
+    $url = route('subscriptions.reservation.update', $subscription);
+    $this->actingAs($this->commercial)->patch($url, $payload)->assertSessionHasErrors('new_price');
+    $this->actingAs($admin)->get(route('subscriptions.reservation.edit', $subscription))->assertOk()->assertSee('new_price');
+    $this->patch($url, $payload)->assertRedirect(route('subscriptions.show', $subscription))->assertSessionHasNoErrors();
+
+    expect($subscription->refresh()->contract_total)->toBe('3000.05')
+        ->and($subscription->monthly_amount)->toBe('250.00')
+        ->and($subscription->development_payment_mode)->toBe('total')
+        ->and($oldPlot->refresh()->commercial_status)->toBe('available')
+        ->and($newPlot->refresh()->commercial_status)->toBe('reserved');
+    $this->assertDatabaseHas('installments', ['subscription_id' => $subscription->id, 'installment_number' => 12, 'amount_due' => '250.05']);
+    $this->assertDatabaseCount('installments', 12);
+    $this->assertDatabaseHas('audit_logs', ['action' => 'subscription.reservation_updated', 'entity_id' => $subscription->id, 'user_id' => $admin->id]);
+});
+
+it('keeps the original reservation when the proposed plot is already occupied', function () {
+    $oldPlot = Plot::factory()->create(['commercial_status' => 'reserved']);
+    $occupiedPlot = Plot::factory()->create(['commercial_status' => 'available']);
+    $subscription = Subscription::factory()->for($oldPlot)->create(['commercial_status' => 'pending']);
+    Subscription::factory()->for($occupiedPlot)->create(['commercial_status' => 'active']);
+
+    $this->actingAs($this->commercial)->patch(route('subscriptions.reservation.update', $subscription), [
+        'plot_id' => $occupiedPlot->id, 'payment_plan_id' => $subscription->payment_plan_id,
+        'start_date' => '2027-01-15', 'development_payment_mode' => 'monthly', 'reason' => 'Changer de parcelle',
+    ])->assertSessionHasErrors('plot_id');
+
+    expect($subscription->refresh()->plot_id)->toBe($oldPlot->id)
+        ->and($oldPlot->refresh()->commercial_status)->toBe('reserved');
+});
+
+it('refuses editing a reservation with a signed contract or a payment', function (string $history) {
+    $subscription = Subscription::factory()->create(['commercial_status' => 'pending']);
+    if ($history === 'contract') {
+        Contract::factory()->for($subscription)->create(['status' => 'signed', 'signed_at' => today()]);
+    } else {
+        Payment::factory()->for($subscription)->create();
+    }
+
+    $this->actingAs($this->commercial)->patch(route('subscriptions.reservation.update', $subscription), [
+        'plot_id' => $subscription->plot_id, 'payment_plan_id' => $subscription->payment_plan_id,
+        'start_date' => '2027-01-15', 'development_payment_mode' => 'total', 'reason' => 'Changer les conditions',
+    ])->assertSessionHasErrors('reason');
+
+    $this->assertDatabaseMissing('audit_logs', ['action' => 'subscription.reservation_updated', 'entity_id' => $subscription->id]);
+})->with(['contract', 'payment']);
 
 it('rejects unavailable plots and rolls back the subscription', function () {
     $plot = Plot::factory()->create(['commercial_status' => 'blocked']);

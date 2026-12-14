@@ -47,6 +47,11 @@
                 </div>
             </div>
             <div class="resource-heading__actions">
+                @if($canEditReservation)
+                    <a href="{{ route('subscriptions.reservation.edit', $subscription) }}" class="btn btn-outline-secondary resource-button">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>{{ __('Modifier la réservation') }}
+                    </a>
+                @endif
                 @if($subscription->customer)
                     @can('customers.view')
                         <a href="{{ route('customers.show', $subscription->customer) }}" class="btn btn-outline-secondary resource-button">{{ __("Fiche client") }}</a>

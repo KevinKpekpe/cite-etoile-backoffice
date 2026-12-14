@@ -178,7 +178,9 @@ class SubscriptionController extends Controller
             }
         }
 
-        return view('subscriptions.show', compact('subscription', 'nextInstallment', 'canRecordRefund', 'refundableAmounts', 'previewDate', 'contractPreview', 'contractPreviewError', 'settlement'));
+        $canEditReservation = $request->user()->can('subscriptions.update') && $subscription->canEditReservation();
+
+        return view('subscriptions.show', compact('subscription', 'nextInstallment', 'canRecordRefund', 'refundableAmounts', 'previewDate', 'contractPreview', 'contractPreviewError', 'settlement', 'canEditReservation'));
     }
 
     /** @return array{plot_balance: float, ancillary_balance: float, fee_groups: list<array{label: string, balance: float, missing: bool}>, financially_settled: bool, construction_status: string|null}|null */

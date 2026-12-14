@@ -838,5 +838,21 @@
     "Bornage": "Land survey",
     "Autres frais": "Other fees",
     "À établir": "Not yet assessed",
-    "Réglé": "Paid"
+    "Réglé": "Paid",
+    "Modifier la réservation": "Edit reservation",
+    "Vérifiez les conditions avant d’enregistrer la modification.": "Review the terms before saving the update.",
+    "Parcelle actuelle": "Current plot",
+    "Conditions actuelles": "Current terms",
+    "Nouveau prix convenu (USD)": "New agreed price (USD)",
+    "Laissez vide pour conserver le prix actuel ou appliquer celui de la nouvelle formule.": "Leave blank to keep the current price or use the new plan’s price.",
+    "Aperçu des montants": "Payment preview",
+    "Mensualité": "Monthly installment",
+    "Dernière mensualité": "Final installment",
+    "Motif de la modification": "Reason for the update",
+    "Enregistrer la réservation": "Save reservation",
+    "Seule une réservation en attente, sans engagement ni paiement, peut être modifiée.": "Only a pending reservation without a commitment or payment can be edited.",
+    "Cette parcelle n’est plus disponible.": "This plot is no longer available.",
+    "Le prix et la durée ne permettent pas un échéancier valide.": "The price and term do not produce a valid payment schedule.",
+    "Cette formule n’est pas valide à la date de souscription.": "This plan is not valid on the subscription date.",
+    "Réservation modifiée.": "Reservation updated."
 }

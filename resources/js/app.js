@@ -134,6 +134,34 @@ document.querySelectorAll('[data-plan-select]').forEach((select) => {
     updatePlanSummary();
 });
 
+document.querySelectorAll('[data-reservation-edit]').forEach((form) => {
+    const plan = form.querySelector('[name=payment_plan_id]');
+    const newPrice = form.querySelector('[name=new_price]');
+    const total = form.querySelector('[data-reservation-total]');
+    const monthly = form.querySelector('[data-reservation-monthly]');
+    const final = form.querySelector('[data-reservation-final]');
+    const format = new Intl.NumberFormat(document.documentElement.lang || 'fr', { style: 'currency', currency: 'USD' });
+
+    const update = () => {
+        const option = plan.selectedOptions[0];
+        const duration = Number(option.dataset.duration);
+        const isAdjusted = Boolean(newPrice?.value);
+        const cents = Math.round(Number(isAdjusted ? newPrice.value : option.dataset.price) * 100);
+        const monthlyCents = duration > 0
+            ? (isAdjusted ? Math.floor(cents / duration) : Math.round(Number(option.dataset.monthly) * 100))
+            : 0;
+        const lastCents = cents - monthlyCents * (duration - 1);
+
+        total.textContent = format.format(cents / 100);
+        monthly.textContent = duration > 0 ? format.format(monthlyCents / 100) : '—';
+        final.textContent = duration > 0 ? format.format(lastCents / 100) : '—';
+    };
+
+    plan.addEventListener('change', update);
+    newPrice?.addEventListener('input', update);
+    update();
+});
+
 document.querySelectorAll('[data-suggested-amount]').forEach((button) => {
     button.addEventListener('click', () => {
         const amountInput = document.querySelector('#amount-input');
