@@ -58,7 +58,7 @@
                 </select>
             </div>
             <div>
-                <label for="report-agent" class="form-label">{{ __("Agent commercial") }}</label>
+                <label for="report-agent" class="form-label">{{ __("Agent ayant enregistré l’opération") }}</label>
                 <select id="report-agent" name="agent_id" class="form-select">
                     <option value="">{{ __("Tous les agents") }}</option>
                     @foreach($agents as $agent)
@@ -77,17 +77,43 @@
         <section class="report-metrics" aria-label="Synthèse des rapports">
             <div><span>{{ __("Clients") }}</span><strong>{{ number_format($customers->count(), 0, ",", " ") }}</strong><small>{{ __("Dossiers extraits") }}</small></div>
             <div><span>{{ __("Parcelles") }}</span><strong>{{ number_format($plots->count(), 0, ",", " ") }}</strong><small>Biens extraits</small></div>
-            <div class="report-metric--success"><span>{{ __("Paiements encaissés") }}</span><strong>{{ number_format((float) $paymentTotal, 2, ",", " ") }} <em>USD</em></strong><small>{{ __("Transactions validées") }}</small></div>
             <div class="report-metric--danger"><span>{{ __("Total impayé") }}</span><strong>{{ number_format((float) $overdueTotal, 2, ",", " ") }} <em>USD</em></strong><small>{{ __("Solde en retard") }}</small></div>
         </section>
 
+        <section class="resource-table mb-4" aria-labelledby="financial-report">
+            <div class="resource-table__header">
+                <div>
+                    <h2 id="financial-report">{{ __('Synthèse financière par devise') }}</h2>
+                    <p>{{ __('Paiements validés et remboursements selon leur date d’opération.') }}</p>
+                </div>
+                <a href="{{ route('reports.export', ['report' => 'financial', ...$filters]) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ __('Exporter CSV') }}</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table resource-data-table align-middle mb-0">
+                    <thead><tr><th>{{ __('Devise') }}</th><th class="text-end">{{ __('Encaissé') }}</th><th class="text-end">{{ __('Remboursé') }}</th><th class="text-end">{{ __('Net') }}</th></tr></thead>
+                    <tbody>
+                        @forelse($financial as $line)
+                            <tr>
+                                <td><strong>{{ $line['currency'] }}</strong></td>
+                                <td class="text-end record-money">{{ number_format($line['collected'] / 100, 2, ',', ' ') }}</td>
+                                <td class="text-end record-money">{{ number_format($line['refunded'] / 100, 2, ',', ' ') }}</td>
+                                <td class="text-end record-money fw-semibold">{{ number_format($line['net'] / 100, 2, ',', ' ') }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4"><div class="resource-empty"><span>{{ __('Aucune donnée enregistrée pour ce filtre.') }}</span></div></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         {{-- Sections Rapports --}}
-        @foreach(['customers' => 'Rapport des dossiers clients', 'plots' => 'Rapport des parcelles', 'payments' => 'Rapport des paiements', 'overdue' => 'Rapport des impayés'] as $type => $title)
+        @foreach(['customers' => 'Rapport des dossiers clients', 'plots' => 'Rapport des parcelles', 'payments' => 'Rapport des paiements', 'refunds' => 'Rapport des remboursements', 'overdue' => 'Rapport des impayés'] as $type => $title)
             @php($rows = ${$type})
             <section class="resource-table mb-4" aria-labelledby="report-section-{{ $type }}">
                 <div class="resource-table__header">
                     <div>
-                        <h2 id="report-section-{{ $type }}">{{ $title }}</h2>
+                        <h2 id="report-section-{{ $type }}">{{ __($title) }}</h2>
                         <p>{{ $rows->count() }} enregistrement(s) extrait(s)</p>
                     </div>
                     <div>
@@ -118,6 +144,13 @@
                                             @else
                                                 <span class="text-muted small">—</span>
                                             @endif
+                                        @elseif($type === 'refunds')
+                                            @can('subscriptions.view')
+                                                <a href="{{ route('subscriptions.show', $row->subscription) }}" class="resource-reference me-2">{{ $row->subscription->subscription_number }}</a>
+                                            @else
+                                                <strong>{{ $row->subscription->subscription_number }}</strong>
+                                            @endcan
+                                            <span>{{ $row->reference }} · {{ $row->refunded_on->format('d/m/Y') }}</span>
                                         @else
                                             @if($row->subscription)
                                                 <a href="{{ route('subscriptions.show', $row->subscription) }}" class="resource-reference me-2">{{ $row->subscription->subscription_number }}</a>
@@ -142,6 +175,13 @@
                                             <span class="record-money">{{ $row->base_price ? number_format((float) $row->base_price, 2, ',', ' ').' USD' : '—' }}</span>
                                         @elseif($type === 'payments')
                                             <span class="record-money text-success font-bold">{{ number_format((float) $row->amount, 2, ',', ' ') }} {{ $row->currency }}</span>
+                                        @elseif($type === 'refunds')
+                                            <span class="record-money">{{ number_format((float) $row->amount, 2, ',', ' ') }} {{ $row->currency }}</span>
+                                            @can('subscriptions.view')
+                                                @can('payments.cancel')
+                                                    <a href="{{ route('subscriptions.refunds.proof', [$row->subscription, $row]) }}" class="btn btn-sm btn-outline-secondary ms-2">{{ __('Télécharger le justificatif') }}</a>
+                                                @endcan
+                                            @endcan
                                         @else
                                             <span class="status-badge status-badge--danger me-2">{{ $row->due_date->diffInDays(now()) }} j. retard</span>
                                             <span class="record-money text-danger font-bold">{{ number_format((float) $row->balance, 2, ',', ' ') }} USD</span>

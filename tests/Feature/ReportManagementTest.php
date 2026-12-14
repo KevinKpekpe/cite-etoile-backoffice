@@ -53,6 +53,30 @@ it('calculates overdue balances and age from due dates', function () {
         ->and($report['overdue']->first()->due_date->diffInDays(now()))->toBeGreaterThanOrEqual(15);
 });
 
+it('reports collections, refunds and net by currency in the selected period', function () {
+    $subscription = Subscription::factory()->create(['commercial_status' => 'terminated']);
+    Payment::factory()->for($subscription)->create(['amount' => '175.05', 'currency' => 'USD', 'payment_date' => '2026-09-03', 'received_by' => $this->finance->id]);
+    Payment::factory()->for($subscription)->create(['amount' => '200.00', 'currency' => 'CDF', 'payment_date' => '2026-09-04', 'received_by' => $this->finance->id, 'status' => 'reversed']);
+    $attributes = ['recorded_by' => $this->finance->id, 'amount' => '100.01', 'currency' => 'USD', 'refunded_on' => '2026-09-05', 'method' => 'cash', 'reference' => 'REM-SEPT', 'proof_path' => 'subscription-refunds/test.pdf'];
+    $refund = $subscription->refunds()->create($attributes);
+    $subscription->refunds()->create([...$attributes, 'amount' => '25.00', 'currency' => 'CDF', 'reference' => 'REM-CDF']);
+    $subscription->refunds()->create([...$attributes, 'refunded_on' => '2026-08-01', 'reference' => 'REM-AUG']);
+    $subscription->refunds()->create([...$attributes, 'recorded_by' => User::factory()->create()->id, 'reference' => 'REM-OTHER-AGENT']);
+    $filters = ['from' => '2026-09-01', 'to' => '2026-09-30', 'agent_id' => $this->finance->id, 'payment_plan_id' => $subscription->payment_plan_id];
+
+    $this->actingAs($this->finance)->get(route('reports.index', $filters))->assertOk()
+        ->assertSee('REM-SEPT')->assertSee(route('subscriptions.refunds.proof', [$subscription, $refund]))
+        ->assertDontSee('REM-AUG')->assertDontSee('REM-OTHER-AGENT');
+
+    $response = $this->get(route('reports.export', ['report' => 'financial', ...$filters]))->assertDownload();
+    expect($response->streamedContent())
+        ->toContain('USD;175.05;100.01;75.04')
+        ->toContain('CDF;0.00;25.00;-25.00');
+
+    $refundCsv = $this->get(route('reports.export', ['report' => 'refunds', ...$filters]))->assertDownload();
+    expect($refundCsv->streamedContent())->toContain('REM-SEPT')->not->toContain('REM-AUG');
+});
+
 it('exports csv using the active report filters', function () {
     Customer::factory()->create(['first_name' => 'ExportedClient', 'status' => 'active']);
     Customer::factory()->create(['first_name' => 'HiddenClient', 'status' => 'archived']);

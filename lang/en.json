@@ -807,5 +807,13 @@
     ":count mensualités": ":count monthly installments",
     "Le bornage est facturé séparément lorsqu’il est réalisé.": "The land survey is charged separately when it is completed.",
     "Configurez les montants des frais cadastraux avant de signer le contrat.": "Configure the cadastral charges before signing the contract.",
-    "La date de signature est figée depuis la génération des frais.": "The signing date has been locked since the fees were generated."
+    "La date de signature est figée depuis la génération des frais.": "The signing date has been locked since the fees were generated.",
+    "Agent ayant enregistré l’opération": "Agent who recorded the transaction",
+    "Synthèse financière par devise": "Financial summary by currency",
+    "Paiements validés et remboursements selon leur date d’opération.": "Validated payments and refunds by transaction date.",
+    "Devise": "Currency",
+    "Encaissé": "Collected",
+    "Remboursé": "Refunded",
+    "Net": "Net",
+    "Rapport des remboursements": "Refund report"
 }
