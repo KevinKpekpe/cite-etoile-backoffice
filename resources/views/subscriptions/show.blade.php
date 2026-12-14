@@ -14,11 +14,7 @@
 
     <div class="customer-record">
 
-        @if(!in_array($subscription->commercial_status, ['cancelled', 'terminated'], true) && ($subscription->financial_status === 'paid' || $subscription->commercial_status === 'completed'))
-            <div class="record-alert record-alert--success">
-                <div><strong>{{ __("Souscription soldée") }}</strong><p>{{ __("Tous les paiements ont été reçus. Aucun encaissement supplémentaire n’est possible.") }}</p></div>
-            </div>
-        @elseif(in_array($subscription->commercial_status, ['cancelled', 'terminated'], true))
+        @if(in_array($subscription->commercial_status, ['cancelled', 'terminated'], true))
             <div class="record-alert record-alert--danger">
                 <div><strong>Souscription {{ $subscription->commercial_status === 'cancelled' ? 'annulée' : 'résiliée' }}</strong><p>{{ __("Aucun encaissement n’est possible sur ce dossier.") }}</p></div>
             </div>
@@ -170,6 +166,62 @@
                 <small>{{ $subscription->installments->count() }} échéance(s)</small>
             </div>
         </div>
+
+        @if($settlement !== null)
+            <section class="resource-table" aria-labelledby="settlement-title">
+                <div class="resource-table__header">
+                    <div><h2 id="settlement-title">{{ __('Règlement et avancement du dossier') }}</h2><p>{{ __('Vérifiez les soldes et les éléments restant à traiter avant la clôture.') }}</p></div>
+                    @if($settlement['financially_settled'])
+                        <span class="status-badge status-badge--active">{{ __('Financièrement soldée') }}</span>
+                    @elseif($settlement['plot_balance'] <= 0)
+                        <span class="status-badge status-badge--pending">{{ __('Prix de la parcelle réglé') }}</span>
+                    @endif
+                </div>
+                <div class="form-section__body">
+                    <dl class="detail-grid mb-0">
+                        <div><dt>{{ __('Solde de la parcelle') }}</dt><dd>{{ number_format($settlement['plot_balance'], 2, ',', ' ') }} USD</dd></div>
+                        <div><dt>{{ __('Solde des frais établis') }}</dt><dd>{{ number_format($settlement['ancillary_balance'], 2, ',', ' ') }} USD</dd></div>
+                        <div>
+                            <dt>{{ __('Dossier contrat') }}</dt>
+                            <dd>{{ $subscription->contract?->status === 'signed' ? __('statuses.signed') : __('Signature à vérifier') }}</dd>
+                            @if($subscription->contract?->status === 'signed' && !$subscription->contract?->document_path)
+                                <small class="resource-cell-note">{{ __('Aucun PDF joint') }}</small>
+                            @endif
+                        </div>
+                        @if($subscription->includes_construction)
+                            <div>
+                                <dt>{{ __('construction.title') }}</dt>
+                                <dd>{{ $settlement['construction_status'] ? __('construction.'.$settlement['construction_status']) : __('Aucun avancement publié') }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+                </div>
+                <div class="table-responsive">
+                    <table class="table resource-data-table align-middle mb-0">
+                        <thead><tr><th>{{ __('Frais connexes') }}</th><th class="text-end">{{ __('Solde') }}</th><th>{{ __('Statut') }}</th></tr></thead>
+                        <tbody>
+                            @foreach($settlement['fee_groups'] as $feeGroup)
+                                <tr>
+                                    <td>{{ $feeGroup['label'] }}</td>
+                                    <td class="text-end record-money">
+                                        {{ $feeGroup['missing'] && $feeGroup['balance'] <= 0 ? '—' : number_format($feeGroup['balance'], 2, ',', ' ').' USD' }}
+                                    </td>
+                                    <td>
+                                        @if($feeGroup['missing'])
+                                            <span class="status-badge status-badge--pending">{{ __('À établir') }}</span>
+                                        @elseif($feeGroup['balance'] > 0)
+                                            <span class="status-badge status-badge--pending">{{ __('Reste à payer') }}</span>
+                                        @else
+                                            <span class="status-badge status-badge--active">{{ __('Réglé') }}</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
 
         <div class="detail-sheet">
             <section class="detail-section">

@@ -158,6 +158,8 @@ class SubscriptionController extends Controller
             $subscription->load(['refunds' => fn ($query) => $query->latest('refunded_on')->latest('id')]);
         }
 
+        $settlement = $this->settlementSummary($subscription);
+
         $previewDate = null;
         $contractPreview = [];
         $contractPreviewError = null;
@@ -176,6 +178,41 @@ class SubscriptionController extends Controller
             }
         }
 
-        return view('subscriptions.show', compact('subscription', 'nextInstallment', 'canRecordRefund', 'refundableAmounts', 'previewDate', 'contractPreview', 'contractPreviewError'));
+        return view('subscriptions.show', compact('subscription', 'nextInstallment', 'canRecordRefund', 'refundableAmounts', 'previewDate', 'contractPreview', 'contractPreviewError', 'settlement'));
+    }
+
+    /** @return array{plot_balance: float, ancillary_balance: float, fee_groups: list<array{label: string, balance: float, missing: bool}>, financially_settled: bool, construction_status: string|null}|null */
+    private function settlementSummary(Subscription $subscription): ?array
+    {
+        if (in_array($subscription->commercial_status, ['cancelled', 'terminated'], true)) {
+            return null;
+        }
+
+        $fees = $subscription->ancillaryFees;
+        $cadastral = $fees->whereIn('fee_type', AncillaryFeeType::CADASTRAL_CODES);
+        $development = $fees->where('fee_type', 'development');
+        $survey = $fees->where('fee_type', 'survey');
+        $other = $fees->whereNotIn('fee_type', [...AncillaryFeeType::CONTRACT_CODES, 'survey']);
+
+        $rows = [
+            ['label' => __('Frais cadastraux'), 'balance' => (float) $cadastral->sum('balance'), 'missing' => $cadastral->pluck('fee_type')->unique()->count() < count(AncillaryFeeType::CADASTRAL_CODES)],
+            ['label' => __('Aménagement'), 'balance' => (float) $development->sum('balance'), 'missing' => $development->count() < ($subscription->development_payment_mode === 'monthly' ? 36 : 1)],
+            ['label' => __('Bornage'), 'balance' => (float) $survey->sum('balance'), 'missing' => $survey->isEmpty()],
+        ];
+        if ($other->isNotEmpty()) {
+            $rows[] = ['label' => __('Autres frais'), 'balance' => (float) $other->sum('balance'), 'missing' => false];
+        }
+
+        $plotBalance = (float) $subscription->balance;
+        $ancillaryBalance = (float) $fees->sum('balance');
+        $constructionStatus = $subscription->includes_construction
+            ? $subscription->constructionUpdates()->whereNotNull('published_at')->orderByDesc('publication_order')->orderByDesc('id')->value('status')
+            : null;
+
+        return [
+            'plot_balance' => $plotBalance, 'ancillary_balance' => $ancillaryBalance, 'fee_groups' => $rows,
+            'financially_settled' => $plotBalance <= 0 && $ancillaryBalance <= 0 && ! in_array(true, array_column($rows, 'missing'), true),
+            'construction_status' => $constructionStatus,
+        ];
     }
 }

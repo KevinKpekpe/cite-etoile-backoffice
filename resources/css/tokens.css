@@ -2203,6 +2203,68 @@ button.resource-row-action {
     margin: 0.3rem 0 0;
 }
 
+.customer-cancellation {
+    border: 1px solid var(--app-border);
+    border-radius: var(--radius-lg);
+    background: var(--app-surface);
+}
+
+.customer-cancellation__trigger {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .85rem 1rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.customer-cancellation__trigger::-webkit-details-marker {
+    display: none;
+}
+
+.customer-cancellation__trigger:hover {
+    background: var(--app-surface-muted);
+}
+
+.customer-cancellation__trigger:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: -2px;
+    border-radius: inherit;
+}
+
+.customer-cancellation__icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--app-danger) 12%, var(--app-surface));
+    color: var(--app-danger);
+}
+
+.customer-cancellation__heading {
+    display: grid;
+    gap: .15rem;
+    flex: 1;
+}
+
+.customer-cancellation__heading strong { color: var(--app-text); font-size: .875rem; }
+.customer-cancellation__heading small,
+.customer-cancellation__chevron { color: var(--app-text-muted); }
+.customer-cancellation[open] .customer-cancellation__chevron { transform: rotate(180deg); }
+
+.customer-cancellation__body {
+    display: grid;
+    gap: .875rem;
+    padding: 1rem;
+    border-top: 1px solid var(--app-border-subtle);
+}
+
+.customer-cancellation__body .form-field,
+.customer-cancellation__body p {
+    width: min(100%, 42rem);
+}
+
 .record-disclosure {
     border-top: 1px solid var(--app-border-subtle);
     margin-top: 1rem;

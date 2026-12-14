@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AncillaryFee;
 use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\PaymentPlan;
@@ -48,6 +49,34 @@ it('rejects unavailable plots and rolls back the subscription', function () {
     $this->actingAs($this->commercial)->post(route('subscriptions.store'), ['customer_id' => Customer::factory()->create()->id, 'plot_id' => $plot->id, 'payment_plan_id' => PaymentPlan::factory()->create()->id, 'subscription_date' => '2026-09-15', 'start_date' => '2026-09-15', 'development_payment_mode' => 'monthly', 'commercial_status' => 'active'])->assertSessionHasErrors(['plot_id']);
 
     $this->assertDatabaseCount('subscriptions', 0);
+});
+
+it('distinguishes paid plot, unestablished fees and a financially settled subscription', function () {
+    $subscription = Subscription::factory()->create([
+        'commercial_status' => 'active', 'financial_status' => 'paid',
+        'contract_total' => '3600.00', 'amount_paid' => '3600.00',
+        'development_payment_mode' => 'total', 'includes_construction' => true,
+    ]);
+    $showUrl = route('subscriptions.show', $subscription);
+    $request = $this->actingAs($this->commercial);
+
+    $request->get($showUrl)->assertOk()->assertSee(__('Prix de la parcelle réglé'))
+        ->assertSee(__('À établir'))->assertSee(__('Aucun avancement publié'))
+        ->assertDontSee(__('Financièrement soldée'));
+
+    foreach (['cadastral_number', 'occupancy_certificate', 'registration_certificate', 'development', 'survey'] as $type) {
+        AncillaryFee::factory()->for($subscription)->create([
+            'fee_type' => $type, 'amount_due' => '50.00',
+            'amount_paid' => $type === 'survey' ? '0.00' : '50.00',
+        ]);
+    }
+    $request->get($showUrl)->assertOk()->assertSee(__('Reste à payer'))
+        ->assertDontSee(__('Financièrement soldée'))
+        ->assertViewHas('settlement', fn (array $summary): bool => $summary['ancillary_balance'] === 50.0);
+
+    $subscription->ancillaryFees()->where('fee_type', 'survey')->update(['amount_paid' => '50.00', 'status' => 'paid']);
+    $request->get($showUrl)->assertOk()->assertSee(__('Financièrement soldée'))->assertSee(__('Signature à vérifier'));
+    expect($subscription->refresh()->commercial_status)->toBe('active');
 });
 
 it('preserves snapshots after the selected plan changes', function () {

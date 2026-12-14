@@ -24,6 +24,20 @@ test('the audit reports inconsistent records without changing them', function ()
     expect($plot->refresh()->commercial_status)->toBe('available');
     $this->assertSoftDeleted($customer);
     $this->assertDatabaseCount('audit_logs', 0);
+
+    $this->artisan('integrity:audit-customer-plots', ['--strict' => true])
+        ->expectsOutput('Incohérences à vérifier : 2.')->assertFailed();
+});
+
+test('the strict audit reports a normal archived link without counting it as an inconsistency', function () {
+    $user = User::factory()->create();
+    $customer = Customer::factory()->for($user)->create();
+    $customer->delete();
+
+    $this->artisan('integrity:audit-customer-plots', ['--strict' => true])
+        ->expectsOutput("Client #{$customer->id} en corbeille lié au compte #{$user->id}.")
+        ->expectsOutput('Incohérences à vérifier : 0.')
+        ->assertSuccessful();
 });
 
 test('explicit repair changes only the eligible plot and records the repair', function () {
