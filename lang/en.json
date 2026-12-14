@@ -815,5 +815,13 @@
     "Encaissé": "Collected",
     "Remboursé": "Refunded",
     "Net": "Net",
-    "Rapport des remboursements": "Refund report"
+    "Rapport des remboursements": "Refund report",
+    "Annuler une création par erreur": "Cancel a record created by mistake",
+    "Annuler la réservation et placer ce dossier en corbeille ?": "Cancel the reservation and move this record to the trash?",
+    "Cette action annule la réservation, libère la parcelle et place le dossier en corbeille si aucun contrat, paiement ou autre historique ne le bloque.": "This cancels the reservation, releases the plot, and moves the record to the trash if there is no contract, payment, or other history that prevents it.",
+    "Motif de l’annulation": "Cancellation reason",
+    "Annuler la création": "Cancel creation",
+    "Seul un dossier avec une réservation en attente et sans historique contractuel ou financier peut être annulé par cette action.": "Only a record with a pending reservation and no contractual or financial history can be cancelled this way.",
+    "La parcelle ne peut pas être libérée automatiquement. Vérifiez la souscription et son historique.": "The plot cannot be released automatically. Review the subscription and its history.",
+    "Création annulée. Le dossier est en corbeille et la parcelle est disponible.": "Creation cancelled. The record is in the trash and the plot is available."
 }

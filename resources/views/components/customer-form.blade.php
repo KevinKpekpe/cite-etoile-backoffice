@@ -4,7 +4,7 @@
         <label class="form-field__label">{{ __("Photo de profil / Avatar") }}</label>
         <div class="d-flex align-items-center gap-3">
             @if($customer?->avatar_path)
-                <img src="{{ Storage::url($customer->avatar_path) }}" alt="{{ $customer->first_name }}" class="rounded-circle object-cover" style="width: 54px; height: 54px;">
+                <x-person-avatar class="person-avatar--preview person-avatar--preview-small" :path="$customer->avatar_path" />
             @endif
             <div class="flex-grow-1">
                 <input type="file" name="avatar" accept="image/png,image/jpeg,image/jpg,image/webp" class="form-control @error('avatar') is-invalid @enderror">

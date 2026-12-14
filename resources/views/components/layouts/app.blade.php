@@ -118,14 +118,7 @@
 
         <div class="app-sidebar__footer">
             <div class="app-sidebar-user">
-                <span class="app-sidebar-user__avatar" aria-hidden="true">
-                    @if($user?->avatar_path)
-                        <img src="{{ Storage::url($user->avatar_path) }}" alt="{{ $userName }}" class="w-full h-full object-cover rounded-full">
-                    @else
-                        {{ $userInitials }}
-                    @endif
-                    <span></span>
-                </span>
+                <x-person-avatar class="app-sidebar-user__avatar" :path="$user?->avatar_path" :initials="$userInitials" :online="true" />
                 <span class="app-sidebar-user__identity">
                     <strong>{{ $userName }}</strong>
                     <small>{{ $isPortalClient ? __('ui.client_role') : __('ui.admin_role') }}</small>
@@ -169,14 +162,8 @@
                 </button>
 
                 <div class="dropdown">
-                    <button class="app-user-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="app-user-menu__avatar" aria-hidden="true">
-                            @if($user?->avatar_path)
-                                <img src="{{ Storage::url($user->avatar_path) }}" alt="{{ $userName }}" class="w-full h-full object-cover rounded-full">
-                            @else
-                                {{ $userInitials }}
-                            @endif
-                        </span>
+                    <button class="app-user-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ $userName }}">
+                        <x-person-avatar class="app-user-menu__avatar" :path="$user?->avatar_path" :initials="$userInitials" />
                     </button>
                     <div class="dropdown-menu dropdown-menu-end app-user-dropdown">
                         @if($isPortalClient)

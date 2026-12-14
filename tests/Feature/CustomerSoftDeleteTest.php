@@ -2,6 +2,7 @@
 
 use App\Models\Customer;
 use App\Models\Payment;
+use App\Models\Plot;
 use App\Models\Receipt;
 use App\Models\Role;
 use App\Models\Subscription;
@@ -125,4 +126,36 @@ test('reactivating an archived dossier leaves a suspended portal account suspend
 
     expect($customer->refresh()->status)->toBe('active')->and($user->refresh()->status)->toBe('suspended');
     $this->assertDatabaseHas('audit_logs', ['action' => 'customer.reactivated', 'entity_id' => $customer->id]);
+});
+
+test('an authorized agent can cancel a mistaken creation and free the plot in one operation', function () {
+    $plot = Plot::factory()->create(['commercial_status' => 'reserved']);
+    $subscription = Subscription::factory()->for($plot)->create(['commercial_status' => 'pending']);
+    $customer = $subscription->customer;
+    $url = route('customers.cancel-creation', $customer);
+
+    $this->actingAs($this->admin)->post($url)->assertSessionHasErrors('cancellation_reason');
+    $this->post($url, ['cancellation_reason' => 'Dossier créé en double'])
+        ->assertRedirect(route('customers.trashed'));
+
+    $this->assertSoftDeleted($customer);
+    expect($subscription->refresh()->commercial_status)->toBe('cancelled')
+        ->and($plot->refresh()->commercial_status)->toBe('available');
+    $this->assertDatabaseHas('audit_logs', ['action' => 'customer.creation_cancelled', 'entity_id' => $customer->id, 'user_id' => $this->admin->id]);
+});
+
+test('a payment on the reservation prevents cancelling a mistaken creation', function () {
+    $plot = Plot::factory()->create(['commercial_status' => 'reserved']);
+    $subscription = Subscription::factory()->for($plot)->create(['commercial_status' => 'pending']);
+    $payment = Payment::factory()->for($subscription)->create();
+    $customer = $subscription->customer;
+    $url = route('customers.cancel-creation', $customer);
+
+    $this->actingAs(User::factory()->create())->post($url, ['cancellation_reason' => 'Doublon'])->assertForbidden();
+    $this->actingAs($this->admin)->post($url, ['cancellation_reason' => 'Doublon'])->assertSessionHasErrors('cancellation_reason');
+
+    $this->assertNotSoftDeleted($customer);
+    $this->assertModelExists($payment);
+    expect($subscription->refresh()->commercial_status)->toBe('pending')
+        ->and($plot->refresh()->commercial_status)->toBe('reserved');
 });

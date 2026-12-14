@@ -303,18 +303,64 @@ class CustomerController extends Controller
                 return back()->with('error', __('Ce client possède une souscription en attente, active ou suspendue et ne peut pas être placé en corbeille.'));
             }
 
-            $customer->delete();
-            $portalUser = $customer->user()->lockForUpdate()->first();
-            if ($portalUser !== null && $portalUser->hasRole('customer') && ! $portalUser->roles()->where('name', '!=', 'customer')->exists()) {
-                $portalUser->setRememberToken(Str::random(60));
-                $portalUser->save();
-                DB::table('sessions')->where('user_id', $portalUser->id)->delete();
-            }
-
+            $this->moveToTrash($customer);
             $this->audit($request, 'customer.deleted', $customer, $customer->only(['first_name', 'last_name', 'customer_number', 'email']), null);
 
             return redirect()->route('customers.index')->with('status', "{$customer->first_name} {$customer->last_name} a été placé en corbeille.");
         });
+    }
+
+    public function cancelCreation(Request $request, Customer $customer, AuditService $audit): RedirectResponse
+    {
+        abort_unless($request->user()->can('customers.delete') && $request->user()->can('subscriptions.cancel'), 403);
+        $validated = $request->validate(['cancellation_reason' => ['required', 'string', 'max:1000']]);
+
+        DB::transaction(function () use ($request, $customer, $audit, $validated): void {
+            $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+            $subscriptions = $customer->subscriptions()->lockForUpdate()->limit(2)->get();
+            $subscription = $subscriptions->first();
+
+            if ($subscriptions->count() !== 1 || $subscription === null || $subscription->commercial_status !== 'pending'
+                || (float) $subscription->amount_paid > 0
+                || $subscription->contract()->exists() || $customer->payments()->exists() || $customer->receipts()->exists()
+                || $subscription->payments()->exists() || $subscription->receipts()->exists()
+                || $subscription->refunds()->exists() || $subscription->ancillaryFees()->exists()
+                || $subscription->constructionUpdates()->exists() || $customer->documents()->exists()
+                || $customer->identityChangeRequests()->exists()) {
+                throw ValidationException::withMessages(['cancellation_reason' => __('Seul un dossier avec une réservation en attente et sans historique contractuel ou financier peut être annulé par cette action.')]);
+            }
+
+            $plot = Plot::query()->lockForUpdate()->find($subscription->plot_id);
+            if ($plot === null || ! in_array($plot->commercial_status, ['available', 'reserved'], true)
+                || $plot->blockingSubscriptions()->whereKeyNot($subscription->id)->exists() || $plot->hasOutstandingRefunds()) {
+                throw ValidationException::withMessages(['cancellation_reason' => __('La parcelle ne peut pas être libérée automatiquement. Vérifiez la souscription et son historique.')]);
+            }
+
+            $oldPlotStatus = $plot->commercial_status;
+            $subscription->update(['commercial_status' => 'cancelled']);
+            $plot->update(['commercial_status' => 'available']);
+            $this->moveToTrash($customer);
+
+            $audit->record($request->user(), 'customer.creation_cancelled', $customer, [
+                'subscription_id' => $subscription->id, 'subscription_status' => 'pending',
+                'plot_id' => $plot->id, 'plot_status' => $oldPlotStatus,
+            ], [
+                'subscription_status' => 'cancelled', 'plot_status' => 'available', 'reason' => $validated['cancellation_reason'],
+            ], $request);
+        }, 3);
+
+        return redirect()->route('customers.trashed')->with('status', __('Création annulée. Le dossier est en corbeille et la parcelle est disponible.'));
+    }
+
+    private function moveToTrash(Customer $customer): void
+    {
+        $customer->delete();
+        $portalUser = $customer->user()->lockForUpdate()->first();
+        if ($portalUser !== null && $portalUser->hasRole('customer') && ! $portalUser->roles()->where('name', '!=', 'customer')->exists()) {
+            $portalUser->setRememberToken(Str::random(60));
+            $portalUser->save();
+            DB::table('sessions')->where('user_id', $portalUser->id)->delete();
+        }
     }
 
     /**

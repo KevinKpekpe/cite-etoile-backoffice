@@ -6,7 +6,7 @@
     <div class="customer-record">
         <header class="record-heading">
             <div class="record-heading__identity">
-                <span class="record-heading__avatar" aria-hidden="true">{{ $initials }}</span>
+                <x-person-avatar class="record-heading__avatar" :path="$user->avatar_path" :initials="$initials" />
                 <div>
                     <p class="app-kicker">{{ __("Fiche utilisateur") }}</p>
                     <h1>{{ $user->first_name }} {{ $user->last_name }}</h1>

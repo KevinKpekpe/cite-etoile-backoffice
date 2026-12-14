@@ -88,7 +88,7 @@
                                 </td>
                                 <td>
                                     <div class="resource-identity">
-                                        <span class="resource-identity__avatar" aria-hidden="true">{{ $initials }}</span>
+                                        <x-person-avatar class="resource-identity__avatar" :path="$customer->avatar_path" :initials="$initials" />
                                         <span><strong>{{ $customer->first_name }} {{ $customer->last_name }}</strong><small>{{ $customer->email ?: 'Aucun e-mail renseigné' }}</small></span>
                                     </div>
                                 </td>

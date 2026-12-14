@@ -63,13 +63,8 @@
 
         <header class="record-heading">
             <div class="record-heading__identity">
-                <span class="record-heading__avatar" aria-hidden="true">
-                    @if($customerAvatar)
-                        <img src="{{ Storage::url($customerAvatar) }}" alt="{{ $customer->first_name }}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
-                    @else
-                        {{ mb_strtoupper(mb_substr($customer->first_name, 0, 1).mb_substr($customer->last_name, 0, 1)) }}
-                    @endif
-                </span>
+                <x-person-avatar class="record-heading__avatar" :path="$customerAvatar"
+                    :initials="mb_strtoupper(mb_substr($customer->first_name, 0, 1).mb_substr($customer->last_name, 0, 1))" />
                 <div>
                     <p class="app-kicker">{{ $customer->customer_number }}</p>
                     <h1>{{ $customer->first_name }} {{ $customer->middle_name }} {{ $customer->last_name }}</h1>
@@ -122,6 +117,26 @@
                 @endif
             </div>
         </header>
+
+        @if(!$customer->trashed() && $customer->subscriptions->count() === 1 && $customer->subscriptions->first()?->commercial_status === 'pending')
+            @can('customers.delete')
+                @can('subscriptions.cancel')
+                    <details class="form-section mb-3" @if($errors->has('cancellation_reason')) open @endif>
+                        <summary class="form-section__header">{{ __('Annuler une création par erreur') }}</summary>
+                        <form method="POST" action="{{ route('customers.cancel-creation', $customer) }}" class="form-section__body" data-confirm="{{ __('Annuler la réservation et placer ce dossier en corbeille ?') }}">
+                            @csrf
+                            <p class="resource-heading__description mb-3">{{ __('Cette action annule la réservation, libère la parcelle et place le dossier en corbeille si aucun contrat, paiement ou autre historique ne le bloque.') }}</p>
+                            <label class="form-field mb-3">
+                                <span class="form-field__label">{{ __('Motif de l’annulation') }}</span>
+                                <textarea name="cancellation_reason" class="form-control" rows="2" maxlength="1000" required>{{ old('cancellation_reason') }}</textarea>
+                                @error('cancellation_reason')<span class="form-field__error" role="alert">{{ $message }}</span>@enderror
+                            </label>
+                            <button class="btn btn-outline-danger resource-button" type="submit">{{ __('Annuler la création') }}</button>
+                        </form>
+                    </details>
+                @endcan
+            @endcan
+        @endif
 
         {{-- KPI financiers --}}
         <div class="record-metrics record-metrics--bordered">

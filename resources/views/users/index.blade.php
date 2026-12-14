@@ -82,7 +82,7 @@
                             <tr>
                                 <td>
                                     <div class="resource-identity">
-                                        <span class="resource-identity__avatar" aria-hidden="true">{{ $initials }}</span>
+                                        <x-person-avatar class="resource-identity__avatar" :path="$user->avatar_path" :initials="$initials" />
                                         <span><strong><a href="{{ route('users.show', $user) }}" class="resource-name-link">{{ $user->first_name }} {{ $user->last_name }}</a></strong></span>
                                     </div>
                                 </td>

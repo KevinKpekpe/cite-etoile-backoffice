@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->middleware('can:customers.update')->name('customers.edit');
         Route::put('/customers/{customer}', [CustomerController::class, 'update'])->middleware('can:customers.update')->name('customers.update');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->middleware('can:customers.delete')->name('customers.destroy');
+        Route::post('/customers/{customer}/cancel-creation', [CustomerController::class, 'cancelCreation'])->middleware('can:customers.delete', 'can:subscriptions.cancel')->name('customers.cancel-creation');
         Route::post('/customers/{customer}/restore', [CustomerController::class, 'restore'])->middleware('can:customers.restore')->withTrashed()->name('customers.restore');
         Route::delete('/customers/{customer}/force', [CustomerController::class, 'forceDelete'])->middleware('can:customers.force_delete')->withTrashed()->name('customers.force-delete');
         Route::patch('/customers/{customer}/archive', [CustomerController::class, 'archive'])->middleware('can:customers.delete')->name('customers.archive');

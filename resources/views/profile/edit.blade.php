@@ -15,13 +15,8 @@
         </header>
 
         <section class="profile-summary">
-            <span class="profile-summary__avatar" aria-hidden="true">
-                @if($user->avatar_path)
-                    <img src="{{ Storage::url($user->avatar_path) }}" alt="{{ $user->first_name }}" class="w-full h-full object-cover rounded-full">
-                @else
-                    {{ mb_strtoupper(mb_substr($user->first_name, 0, 1).mb_substr($user->last_name, 0, 1)) }}
-                @endif
-            </span>
+            <x-person-avatar class="profile-summary__avatar" :path="$user->avatar_path"
+                :initials="mb_strtoupper(mb_substr($user->first_name, 0, 1).mb_substr($user->last_name, 0, 1))" />
             <div>
                 <strong>{{ $user->first_name }} {{ $user->last_name }}</strong>
                 <span>{{ $user->roles->pluck('name')->map(fn ($role) => __('roles.'.$role))->join(', ') }}</span>

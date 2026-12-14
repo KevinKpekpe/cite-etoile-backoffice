@@ -19,20 +19,14 @@
                 <div class="form-section__header"><span class="form-section__number">01</span><div><h2>{{ __('portal.profile_photo') }}</h2><p>{{ __('portal.add_profile_photo') }}</p></div></div>
                 <div class="form-section__body">
                     <div class="d-flex align-items-center gap-4">
-                        <div class="profile-avatar-preview">
-                            @if($customer->avatar_path)
-                                <img src="{{ Storage::url($customer->avatar_path) }}" alt="{{ $customer->first_name }}" class="rounded-circle object-cover" style="width: 80px; height: 80px;">
-                            @else
-                                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width: 80px; height: 80px;">
-                                    {{ mb_strtoupper(mb_substr($customer->first_name, 0, 1).mb_substr($customer->last_name, 0, 1)) }}
-                                </div>
-                            @endif
-                        </div>
+                        @php($profileAvatar = $customer->avatar_path ?? auth()->user()->avatar_path)
+                        <x-person-avatar class="person-avatar--preview" :path="$profileAvatar"
+                            :initials="mb_strtoupper(mb_substr($customer->first_name, 0, 1).mb_substr($customer->last_name, 0, 1))" />
                         <div>
                             <label class="form-label mb-1">{{ __('portal.choose_new_photo') }}</label>
                             <input type="file" name="avatar" accept="image/png,image/jpeg,image/jpg,image/webp" class="form-control mb-2 @error('avatar') is-invalid @enderror">
                             @error('avatar')<span class="form-field__error d-block mb-2">{{ $message }}</span>@enderror
-                            @if($customer->avatar_path)
+                            @if($profileAvatar)
                                 <label class="form-check-label text-danger small cursor-pointer">
                                     <input type="checkbox" name="remove_avatar" value="1" class="form-check-input me-1"> {{ __("Supprimer la photo actuelle") }}
                                 </label>
