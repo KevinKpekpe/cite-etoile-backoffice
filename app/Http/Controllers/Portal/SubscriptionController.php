@@ -11,7 +11,11 @@ class SubscriptionController extends Controller
     public function index(Request $request): View
     {
         $subscriptions = $request->user()->customer()->firstOrFail()->subscriptions()
-            ->with(['plot.avenue.neighborhood', 'paymentPlan'])->latest()->paginate(15);
+            ->with([
+                'plot' => fn ($plot) => $plot->withTrashed(),
+                'plot.avenue.neighborhood',
+                'paymentPlan' => fn ($plan) => $plan->withTrashed(),
+            ])->latest()->paginate(15);
 
         return view('portal.subscriptions.index', compact('subscriptions'));
     }
@@ -19,7 +23,12 @@ class SubscriptionController extends Controller
     public function show(Request $request, int $subscription): View
     {
         $subscription = $request->user()->customer()->firstOrFail()->subscriptions()
-            ->with(['plot.avenue.neighborhood', 'paymentPlan', 'installments'])->findOrFail($subscription);
+            ->with([
+                'plot' => fn ($plot) => $plot->withTrashed(),
+                'plot.avenue.neighborhood',
+                'paymentPlan' => fn ($plan) => $plan->withTrashed(),
+                'installments',
+            ])->findOrFail($subscription);
 
         return view('portal.subscriptions.show', compact('subscription'));
     }

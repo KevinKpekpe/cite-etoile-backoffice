@@ -35,6 +35,39 @@ it('shows only the connected customer dashboard totals and next installment', fu
         ->assertSee('400,00 USD')->assertSee('600,00 USD')->assertDontSee('8 000,00 USD');
 });
 
+it('keeps closed subscriptions in history without including their balances or installments in amounts due', function (string $status) {
+    $open = Subscription::factory()->for($this->customer)->create(['contract_total' => '1000.00']);
+    $closed = Subscription::factory()->for($this->customer)->create([
+        'subscription_number' => 'SUB-CLOSED',
+        'contract_total' => '8400.00',
+        'commercial_status' => $status,
+    ]);
+    $next = Installment::factory()->for($open)->create(['due_date' => '2030-04-20', 'status' => 'upcoming']);
+    $old = Installment::factory()->for($closed)->create(['due_date' => '2030-04-10', 'status' => 'overdue']);
+
+    $this->actingAs($this->user)->get(route('portal.dashboard'))->assertOk()
+        ->assertViewHas('remaining', 1000.0)
+        ->assertViewHas('nextInstallment', fn (Installment $installment): bool => $installment->is($next))
+        ->assertSee('SUB-CLOSED')->assertDontSee('8 400,00 USD');
+
+    $this->get(route('portal.installments.index'))->assertOk()
+        ->assertSee('20/04/2030')->assertDontSee('10/04/2030');
+    $this->get(route('portal.subscriptions.show', $closed))->assertOk()
+        ->assertSee(__('portal.historical_schedule'))->assertSee($old->due_date->format('d/m/Y'));
+})->with(['cancelled', 'terminated', 'completed']);
+
+it('keeps the original parcel and plan visible when they have been moved to the trash', function () {
+    $subscription = Subscription::factory()->for($this->customer)->create(['commercial_status' => 'cancelled']);
+    $plot = $subscription->plot;
+    $plan = $subscription->paymentPlan;
+    $plot->delete();
+    $plan->delete();
+
+    $this->actingAs($this->user)->get(route('portal.dashboard'))->assertOk()->assertSee($plot->reference)->assertSee($plan->name);
+    $this->get(route('portal.subscriptions.index'))->assertOk()->assertSee($plot->reference)->assertSee($plan->name);
+    $this->get(route('portal.subscriptions.show', $subscription))->assertOk()->assertSee($plot->reference)->assertSee($plan->name);
+});
+
 it('lists only owned subscriptions payments installments and receipts', function () {
     $owned = Subscription::factory()->for($this->customer)->create(['subscription_number' => 'SUB-OWNED']);
     $foreign = Subscription::factory()->create(['subscription_number' => 'SUB-FOREIGN']);

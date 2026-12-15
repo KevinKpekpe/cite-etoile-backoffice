@@ -16,10 +16,17 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable(['includes_construction', 'subscription_number', 'customer_id', 'plot_id', 'payment_plan_id', 'subscription_date', 'start_date', 'expected_end_date', 'contract_total', 'monthly_amount', 'duration_months', 'development_payment_mode', 'commercial_status', 'financial_status', 'administrative_status', 'created_by'])]
 class Subscription extends Model
 {
-    public const array BLOCKING_STATUSES = ['pending', 'active', 'suspended'];
-
     /** @use HasFactory<SubscriptionFactory> */
     use HasFactory;
+
+    public const array BLOCKING_STATUSES = ['pending', 'active', 'suspended'];
+
+    public const array CLOSED_STATUSES = ['completed', 'cancelled', 'terminated'];
+
+    public function isClosed(): bool
+    {
+        return in_array($this->commercial_status, self::CLOSED_STATUSES, true);
+    }
 
     /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
