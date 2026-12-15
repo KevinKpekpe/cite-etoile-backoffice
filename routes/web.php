@@ -31,6 +31,7 @@ use App\Http\Controllers\Portal\AncillaryFeeController as PortalAncillaryFeeCont
 use App\Http\Controllers\Portal\DashboardController as PortalDashboardController;
 use App\Http\Controllers\Portal\InstallmentController as PortalInstallmentController;
 use App\Http\Controllers\Portal\PaymentController as PortalPaymentController;
+use App\Http\Controllers\Portal\ProblemReportController;
 use App\Http\Controllers\Portal\ProfileController as PortalProfileController;
 use App\Http\Controllers\Portal\ReceiptController as PortalReceiptController;
 use App\Http\Controllers\Portal\SettingController as PortalSettingController;
@@ -199,6 +200,8 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/identity-changes', [App\Http\Controllers\Portal\IdentityChangeRequestController::class, 'store'])->middleware('throttle:6,1')->name('identity-changes.store');
             Route::get('/subscriptions/{subscription}/construction', [ConstructionUpdateController::class, 'index'])->name('construction.index');
             Route::get('/subscriptions/{subscription}/construction/{update}/photos/{photo}', [ConstructionUpdateController::class, 'photo'])->whereNumber(['update', 'photo'])->name('construction.photo');
+            Route::get('/problem-reports/create', [ProblemReportController::class, 'create'])->name('problem-reports.create');
+            Route::post('/problem-reports', [ProblemReportController::class, 'store'])->middleware('throttle:5,1,portal-problem-reports')->name('problem-reports.store');
             Route::get('/profile', [PortalProfileController::class, 'edit'])->middleware('can:profile.view')->name('profile.edit');
             Route::put('/profile', [PortalProfileController::class, 'update'])->middleware('can:profile.update')->name('profile.update');
             Route::put('/profile/password', [PortalProfileController::class, 'updatePassword'])->middleware('can:profile.update')->name('profile.password.update');

@@ -70,6 +70,7 @@
                 <a href="{{ route('portal.receipts.index') }}" class="app-nav-link {{ request()->routeIs('portal.receipts.*') ? 'is-active' : '' }}"><i class="bi bi-receipt app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.my_receipts') }}</span></a>
                 <a href="{{ route('portal.profile.edit') }}" class="app-nav-link {{ request()->routeIs('portal.profile.*') ? 'is-active' : '' }}"><i class="bi bi-person app-nav-link__marker" aria-hidden="true"></i><span>{{ __('ui.my_profile') }}</span></a>
                 <a href="{{ route('portal.settings.index') }}" class="app-nav-link {{ request()->routeIs('portal.settings.*') ? 'is-active' : '' }}"><i class="bi bi-gear app-nav-link__marker" aria-hidden="true"></i><span>{{ __('ui.settings') }}</span></a>
+                <a href="{{ route('portal.problem-reports.create') }}" class="app-nav-link {{ request()->routeIs('portal.problem-reports.*') ? 'is-active' : '' }}"><i class="bi bi-flag app-nav-link__marker" aria-hidden="true"></i><span>{{ __('portal.problem_report.title') }}</span></a>
             @else
                 @can('dashboard.view')
                     <a href="{{ route('dashboard') }}" class="app-nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}"><i class="bi bi-grid app-nav-link__marker" aria-hidden="true"></i><span>{{ __('ui.dashboard') }}</span></a>

@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'problem_report' => [
+        'title' => 'Report a problem',
+        'intro' => 'Describe what went wrong. Your message will be sent to the team.',
+        'subject' => 'Subject',
+        'description' => 'Problem description',
+        'description_help' => 'Include the page and what happened. Leave out passwords.',
+        'submit' => 'Send report',
+        'sent' => 'Your report has been sent to the team.',
+        'unavailable' => 'Reporting is temporarily unavailable. Your message is still in the form.',
+        'notification_title' => 'New customer report',
+        'notification_message' => ':customer · :subject',
+    ],
     'identity_change_requires_staff' => 'To change your first name, last name, middle name or nationality, contact an authorized staff member to approve the correction.',
     'portal_reminders_description' => 'Receive installment reminders in your portal notifications.',
     'profile_edit_disabled' => 'Editing personal information is disabled. You can still change your password.',

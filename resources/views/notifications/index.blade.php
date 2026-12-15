@@ -46,6 +46,9 @@
                             @if($notification->unread())<span class="status-badge status-badge--active">{{ __('notifications.new') }}</span>@endif
                         </div>
                         <p class="resource-heading__description mb-2">{{ $notificationMessage }}</p>
+                        @if(isset($notification->data['details']))
+                            <p class="resource-heading__description mb-2 whitespace-pre-wrap text-break">{{ $notification->data['details'] }}</p>
+                        @endif
                         <time class="resource-data-table__secondary small" datetime="{{ $notification->created_at->toIso8601String() }}" title="{{ $notification->created_at->format('d/m/Y H:i') }}">{{ $notification->created_at->diffForHumans() }}</time>
                         </div>
                     <div class="notification-row__actions">

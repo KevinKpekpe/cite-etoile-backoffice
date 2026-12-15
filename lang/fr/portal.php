@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'problem_report' => [
+        'title' => 'Signaler un problème',
+        'intro' => 'Décris le problème rencontré. Ton message sera transmis à l’équipe.',
+        'subject' => 'Objet',
+        'description' => 'Description du problème',
+        'description_help' => 'Indique la page concernée et ce qui s’est passé. Ne saisis pas de mot de passe.',
+        'submit' => 'Envoyer le signalement',
+        'sent' => 'Ton signalement a été transmis à l’équipe.',
+        'unavailable' => 'L’envoi est temporairement indisponible. Ton message est toujours dans le formulaire.',
+        'notification_title' => 'Nouveau signalement client',
+        'notification_message' => ':customer · :subject',
+    ],
     'identity_change_requires_staff' => 'Pour modifier votre prénom, nom, postnom ou nationalité, contactez un agent habilité afin de faire valider la correction.',
     'portal_reminders_description' => 'Recevoir les rappels d’échéances dans les notifications du portail.',
     'profile_edit_disabled' => 'La modification des informations personnelles est désactivée. Vous pouvez toujours changer votre mot de passe.',
