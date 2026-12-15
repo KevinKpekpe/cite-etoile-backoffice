@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 #[Fillable(['name', 'description'])]
 class Permission extends Model
 {
+    public const string PORTAL_ACCESS = 'portal.view';
+
     /** @return BelongsToMany<Role, $this> */
     public function roles(): BelongsToMany
     {

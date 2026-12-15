@@ -41,6 +41,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SubscriptionRefundController;
@@ -173,6 +174,8 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/settings/logo', [ApplicationLogoController::class, 'update'])->name('settings.logo.update');
         Route::get('/settings', [SettingController::class, 'index'])->middleware('can:settings.manage')->name('settings.index');
         Route::put('/settings', [SettingController::class, 'update'])->middleware('can:settings.manage')->name('settings.update');
+
+        Route::resource('roles', RoleController::class)->only(['index', 'edit', 'update'])->middleware('can:roles.manage');
 
         Route::middleware('can:users.manage')->group(function (): void {
             Route::get('/users', [UserController::class, 'index'])->name('users.index');

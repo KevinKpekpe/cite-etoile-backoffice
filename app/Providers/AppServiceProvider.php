@@ -14,6 +14,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        Gate::define('roles.manage', fn (User $user): bool => $user->hasRole('super_admin'));
         Gate::define('portal.payments.view', fn (User $user): bool => $user->hasPermission('portal.view')
             && app(SettingService::class)->boolean('portal', 'show_payment_history', true));
         Gate::define('portal.profile.update', fn (User $user): bool => $user->hasPermission('profile.update')

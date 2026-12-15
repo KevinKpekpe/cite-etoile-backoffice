@@ -112,6 +112,9 @@
                 @can('users.manage')
                     <a href="{{ route('users.index') }}" class="app-nav-link {{ request()->routeIs('users.*') ? 'is-active' : '' }}"><i class="bi bi-person-gear app-nav-link__marker" aria-hidden="true"></i><span>{{ __('ui.users') }}</span></a>
                 @endcan
+                @can('roles.manage')
+                    <a href="{{ route('roles.index') }}" class="app-nav-link {{ request()->routeIs('roles.*') ? 'is-active' : '' }}"><i class="bi bi-shield-lock app-nav-link__marker" aria-hidden="true"></i><span>{{ __('roles.title') }}</span></a>
+                @endcan
                 @can('settings.manage')
                     <a href="{{ route('settings.index') }}" class="app-nav-link {{ request()->routeIs('settings.*') ? 'is-active' : '' }}"><i class="bi bi-gear app-nav-link__marker" aria-hidden="true"></i><span>{{ __('ui.settings') }}</span></a>
                 @endcan

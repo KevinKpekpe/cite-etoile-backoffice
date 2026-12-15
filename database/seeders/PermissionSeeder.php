@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class PermissionSeeder extends Seeder
 {
@@ -38,9 +39,13 @@ class PermissionSeeder extends Seeder
         ];
 
         foreach ($matrix as $roleName => $rolePermissions) {
-            Role::query()->where('name', $roleName)->firstOrFail()->permissions()->sync(
-                Permission::query()->whereIn('name', $rolePermissions)->pluck('id'),
-            );
+            DB::transaction(function () use ($roleName, $rolePermissions): void {
+                $role = Role::query()->where('name', $roleName)->lockForUpdate()->firstOrFail();
+
+                if (! $role->permissions_customized) {
+                    $role->permissions()->sync(Permission::query()->whereIn('name', $rolePermissions)->pluck('id'));
+                }
+            });
         }
 
         Role::query()->where('name', 'super_admin')->firstOrFail()->permissions()->sync(Permission::query()->pluck('id'));
