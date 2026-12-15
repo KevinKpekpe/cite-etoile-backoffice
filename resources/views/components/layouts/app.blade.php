@@ -16,6 +16,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" type="image/x-icon">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
@@ -43,7 +44,7 @@
     <aside class="app-sidebar" id="app-sidebar" aria-label="{{ __('ui.main_navigation') }}">
         <div class="app-sidebar__brand">
             <a href="{{ $homeRoute }}" class="app-brand" aria-label="{{ __('ui.brand_home') }}">
-                <x-application-logo />
+                <x-application-logo :width="144" />
             </a>
             <button class="app-icon-button app-sidebar-close-button" type="button" data-sidebar-close aria-label="{{ __('ui.close_menu') }}">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>

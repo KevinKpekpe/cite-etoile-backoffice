@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" type="image/x-icon">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $code }} · {{ $title }} — Cité Étoile du Monde</title>
@@ -23,7 +24,6 @@
         article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); background: var(--surface); }
         .content { display: grid; grid-template-rows: auto minmax(min-content, 1fr); align-items: center; gap: 2rem; padding: clamp(1.75rem, 6vw, 6.5rem); }
         .brand { justify-self: start; align-self: start; padding: .35rem .65rem; border: 1px solid #dce5e8; border-radius: .375rem; background: #fff; }
-        .brand img { display: block; width: clamp(8rem, 13vw, 11rem); height: auto; }
         .reading { align-self: center; max-width: 38rem; }
         .code-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
         h1 { margin: 0; font-size: clamp(2rem, 5vw, 4.5rem); letter-spacing: -.045em; line-height: 1.08; text-wrap: balance; }
@@ -58,7 +58,7 @@
         @php($illustration = in_array($code, [401, 402, 403, 404, 419, 429, 500, 503], true) ? (string) $code : ($code < 500 ? '4xx' : '5xx'))
         <article aria-labelledby="error-title">
             <div class="content">
-                <div class="brand"><img src="{{ asset('images/cite-etoile-logo-v1.png') }}" alt="Cité Étoile du Monde" width="144" height="48"></div>
+                <div class="brand"><x-application-logo :width="144" static /></div>
                 <div class="reading">
                     <p class="code-label">{{ $code }}</p>
                     <h1 id="error-title">{{ $title }}</h1>

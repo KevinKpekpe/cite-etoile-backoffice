@@ -164,6 +164,10 @@ body.app-shell {
     color: #ffffff;
 }
 
+.app-sidebar .app-brand__logo {
+    --brand-logo-text: #f5f7fb;
+}
+
 .app-brand__mark {
     align-items: center;
     background: var(--app-primary);
@@ -2616,6 +2620,13 @@ button.resource-row-action {
     [data-sidebar='collapsed'] .app-sidebar__brand {
         justify-content: center;
         padding-inline: 0;
+    }
+
+    [data-sidebar='collapsed'] .app-brand__logo {
+        --brand-logo-width: 32px;
+        --brand-logo-height: 36px;
+        --brand-logo-position: -7px center;
+        --brand-logo-size: 108px 36px;
     }
 
     [data-sidebar='collapsed'] .app-brand > span:last-child,

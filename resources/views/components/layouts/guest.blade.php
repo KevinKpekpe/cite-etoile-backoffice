@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" type="image/x-icon">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __($title ?? 'Connexion') }} — Cité Étoile du Monde</title>
     <script>
