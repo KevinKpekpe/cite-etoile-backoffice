@@ -6,6 +6,8 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 
+uses(RefreshDatabase::class);
+
 it('renders a branded error without exposing the exception message', function (int $code, string $translation) {
     config(['app.debug' => false]);
     Route::get('/error-page-test', fn () => abort($code, 'Internal details must stay private.'));
@@ -38,4 +40,4 @@ it('links authenticated customers back to their portal from error pages', functi
     [403, '/portal/error-page-test'],
     [404, '/portal/missing-page-test'],
     [500, '/portal/error-page-test'],
-])->uses(RefreshDatabase::class);
+]);
