@@ -2,6 +2,7 @@
 
 return [
     'home' => 'Back to home',
+    'portal' => 'Back to my client portal',
     '401' => ['title' => 'Sign-in required', 'description' => 'Sign in to access this page.'],
     '402' => ['title' => 'Payment required', 'description' => 'Contact the team to check the access requirements.'],
     '403' => ['title' => 'Access denied', 'description' => 'Your account does not have permission to access this page.'],

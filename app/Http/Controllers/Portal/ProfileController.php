@@ -37,7 +37,7 @@ class ProfileController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        return back()->with('status', __('Mot de passe mis à jour.'));
+        return redirect()->route('portal.profile.edit')->with('status', __('Mot de passe mis à jour.'));
     }
 
     public function update(UpdateProfileRequest $request): RedirectResponse

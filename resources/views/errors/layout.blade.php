@@ -63,7 +63,8 @@
                     <p class="code-label">{{ $code }}</p>
                     <h1 id="error-title">{{ $title }}</h1>
                     <p class="message">{{ $description }}</p>
-                    <a class="home" href="{{ url('/') }}"><span aria-hidden="true">←</span>{{ __('errors.home') }}</a>
+                    @php($isCustomer = auth()->user()?->hasRole('customer'))
+                    <a class="home" href="{{ route($isCustomer ? 'portal.dashboard' : 'dashboard') }}"><span aria-hidden="true">←</span>{{ __($isCustomer ? 'errors.portal' : 'errors.home') }}</a>
                 </div>
             </div>
             <div class="visual" aria-hidden="true">

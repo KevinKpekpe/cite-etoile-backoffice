@@ -102,11 +102,13 @@ test('user can successfully change password on first login and unlock access', f
     ])->assertSessionHasErrors(['username' => __('auth.username_taken')]);
     expect($user->refresh()->must_change_password)->toBeTrue();
 
-    $response = $this->actingAs($user)->post(route('password.change.store'), [
-        'username' => 'Nouveau_Client',
-        'password' => 'NewStrongPassword123!',
-        'password_confirmation' => 'NewStrongPassword123!',
-    ]);
+    $response = $this->actingAs($user)
+        ->withSession(['url.intended' => route('dashboard')])
+        ->post(route('password.change.store'), [
+            'username' => 'Nouveau_Client',
+            'password' => 'NewStrongPassword123!',
+            'password_confirmation' => 'NewStrongPassword123!',
+        ]);
 
     $response->assertRedirect(route('portal.dashboard'));
 
@@ -124,4 +126,5 @@ test('user can successfully change password on first login and unlock access', f
     $this->post(route('login.store'), ['identifier' => 'NOUVEAU_CLIENT', 'password' => 'NewStrongPassword123!'])
         ->assertRedirect(route('portal.dashboard'));
     $this->assertAuthenticatedAs($user);
+    $this->get(route('login'))->assertRedirect(route('portal.dashboard'));
 });

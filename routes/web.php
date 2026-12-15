@@ -210,3 +210,5 @@ Route::middleware('auth')->group(function (): void {
         });
     });
 });
+
+Route::fallback(fn () => abort(404));

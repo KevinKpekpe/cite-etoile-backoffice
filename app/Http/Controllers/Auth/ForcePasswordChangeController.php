@@ -53,8 +53,12 @@ class ForcePasswordChangeController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        $targetRoute = $user->hasRole('customer') ? route('portal.dashboard') : route('dashboard');
+        if ($user->hasRole('customer')) {
+            $request->session()->forget('url.intended');
 
-        return redirect()->intended($targetRoute)->with('status', __('Votre mot de passe a été mis à jour avec succès. Bienvenue !'));
+            return redirect()->route('portal.dashboard')->with('status', __('Votre mot de passe a été mis à jour avec succès. Bienvenue !'));
+        }
+
+        return redirect()->intended(route('dashboard'))->with('status', __('Votre mot de passe a été mis à jour avec succès. Bienvenue !'));
     }
 }

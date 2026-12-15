@@ -2,6 +2,7 @@
 
 return [
     'home' => 'Retour à l’accueil',
+    'portal' => 'Retour à mon espace client',
     '401' => ['title' => 'Connexion requise', 'description' => 'Connectez-vous pour accéder à cette page.'],
     '402' => ['title' => 'Accès soumis à un paiement', 'description' => 'Contactez l’équipe pour vérifier les conditions d’accès.'],
     '403' => ['title' => 'Accès refusé', 'description' => 'Votre compte ne dispose pas de la permission nécessaire pour accéder à cette page.'],

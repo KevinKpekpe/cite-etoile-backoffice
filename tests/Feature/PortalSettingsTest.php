@@ -84,9 +84,9 @@ it('blocks profile edits while preserving password changes when profile editing 
     ])->assertForbidden();
     expect($user->customer->fresh()->first_name)->toBe($name);
     $this->get(route('portal.profile.edit'))->assertSee('<fieldset disabled>', false);
-    $this->put(route('portal.profile.password.update'), [
+    $this->from(route('dashboard'))->put(route('portal.profile.password.update'), [
         'current_password' => 'password', 'password' => 'UpdatedPassword456!',
         'password_confirmation' => 'UpdatedPassword456!',
-    ])->assertRedirect()->assertSessionHasNoErrors();
+    ])->assertRedirect(route('portal.profile.edit'))->assertSessionHasNoErrors();
     expect(Hash::check('UpdatedPassword456!', $user->fresh()->password))->toBeTrue();
 });
