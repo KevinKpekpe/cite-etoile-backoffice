@@ -195,6 +195,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/', PortalDashboardController::class)->name('dashboard');
             Route::get('/subscriptions', [PortalSubscriptionController::class, 'index'])->name('subscriptions.index');
             Route::get('/subscriptions/{subscription}', [PortalSubscriptionController::class, 'show'])->whereNumber('subscription')->name('subscriptions.show');
+            Route::get('/subscriptions/{subscription}/contract/download', [PortalSubscriptionController::class, 'downloadContract'])->whereNumber('subscription')->name('subscriptions.contract.download');
             Route::get('/payments', [PortalPaymentController::class, 'index'])->middleware('can:portal.payments.view')->name('payments.index');
             Route::get('/installments', [PortalInstallmentController::class, 'index'])->name('installments.index');
             Route::get('/ancillary-fees', [PortalAncillaryFeeController::class, 'index'])->name('ancillary-fees.index');

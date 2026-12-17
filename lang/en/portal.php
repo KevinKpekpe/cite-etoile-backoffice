@@ -76,6 +76,7 @@ return [
     'subscriptions_description' => 'Contracts, plots, and outstanding balances.',
     'contract_files' => 'Contract files',
     'no_contracts_available' => 'No contract files available.',
+    'download_signed_contract' => 'Download signed contract',
     'contract_file' => 'Contract file',
     'contract_information' => 'Contract information',
     'contract_total' => 'Contract total',

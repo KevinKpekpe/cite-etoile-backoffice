@@ -75,6 +75,7 @@ return [
     'subscriptions_description' => 'Consultez vos parcelles, vos formules et les détails de vos souscriptions.',
     'contract_files' => 'Dossiers contractuels',
     'no_contracts_available' => 'Aucun contrat disponible',
+    'download_signed_contract' => 'Télécharger le contrat signé',
     'contract_file' => 'Dossier contractuel',
     'contract_information' => 'Informations contractuelles',
     'contract_total' => 'Montant du contrat',
