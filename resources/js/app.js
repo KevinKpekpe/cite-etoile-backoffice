@@ -267,3 +267,21 @@ document.querySelectorAll('[data-app-toast]').forEach((toast) => {
     toast.querySelector('[data-toast-close]')?.addEventListener('click', dismiss);
     window.setTimeout(dismiss, 5000);
 });
+document.querySelectorAll('[data-password-visibility-toggle]').forEach((toggle) => {
+    const input = document.getElementById(toggle.getAttribute('aria-controls'));
+    const icon = toggle.querySelector('[data-password-visibility-icon]');
+
+    if (!input || !icon) {
+        return;
+    }
+
+    toggle.addEventListener('click', () => {
+        const shouldShowPassword = input.type === 'password';
+
+        input.type = shouldShowPassword ? 'text' : 'password';
+        toggle.setAttribute('aria-pressed', String(shouldShowPassword));
+        toggle.setAttribute('aria-label', shouldShowPassword ? toggle.dataset.hideLabel : toggle.dataset.showLabel);
+        icon.classList.toggle('bi-eye', !shouldShowPassword);
+        icon.classList.toggle('bi-eye-slash', shouldShowPassword);
+    });
+});

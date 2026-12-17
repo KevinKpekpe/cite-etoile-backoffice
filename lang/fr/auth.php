@@ -40,6 +40,8 @@ return [
     'username_taken' => 'Ce nom d’utilisateur est déjà pris.',
     'username_format' => 'Commencez par une lettre et utilisez uniquement des lettres, des chiffres ou des tirets bas. Évitez le préfixe temp_ et les noms qui se terminent par cinq chiffres ou plus.',
     'user_password' => 'Mot de passe',
+    'show_password' => 'Afficher le mot de passe',
+    'hide_password' => 'Masquer le mot de passe',
     'confirm_new_password' => 'Confirmer le nouveau mot de passe',
     'two_factor_invalid_code' => 'Le code de vérification est incorrect.',
     'two_factor_disabled' => 'La double authentification a été désactivée.',

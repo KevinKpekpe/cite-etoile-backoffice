@@ -45,6 +45,8 @@ return [
     'username_taken' => 'This username is already taken.',
     'username_format' => 'Start with a letter and use only letters, numbers or underscores. Avoid the temp_ prefix and names ending in five or more digits.',
     'user_password' => 'Password',
+    'show_password' => 'Show password',
+    'hide_password' => 'Hide password',
     'confirm_new_password' => 'Confirm new password',
     'two_factor_invalid_code' => 'The verification code is incorrect.',
     'two_factor_disabled' => 'Two-factor authentication has been disabled.',
